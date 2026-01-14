@@ -1,0 +1,46 @@
+#include "Billboard.hpp"
+
+Billboard::~Billboard()
+{
+    if (vbo_) glDeleteBuffers(1, &vbo_);
+    if (vao_) glDeleteVertexArrays(1, &vao_);
+}
+
+void Billboard::create_unit_quad()
+{
+    
+    // Se dibuja un quad vertical centrado en origen 1x1 de tamaño
+
+    const float v[] = {
+        // pos              // uv
+        -0.5f, 0.0f, 0.0f,   0.0f, 0.0f,
+         0.5f, 0.0f, 0.0f,   1.0f, 0.0f,
+         0.5f, 1.0f, 0.0f,   1.0f, 1.0f,
+
+         0.5f, 1.0f, 0.0f,   1.0f, 1.0f,
+        -0.5f, 1.0f, 0.0f,   0.0f, 1.0f,
+        -0.5f, 0.0f, 0.0f,   0.0f, 0.0f
+    };
+
+    glGenVertexArrays(1, &vao_);
+    glGenBuffers(1, &vbo_);
+
+    glBindVertexArray(vao_);
+    glBindBuffer(GL_ARRAY_BUFFER, vbo_);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(v), v, GL_STATIC_DRAW);
+
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
+
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
+
+    glBindVertexArray(0);
+}
+
+void Billboard::draw() const
+{
+    glBindVertexArray(vao_);
+    glDrawArrays(GL_TRIANGLES, 0, 6);
+    glBindVertexArray(0);
+}

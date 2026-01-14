@@ -1,0 +1,62 @@
+#pragma once
+#include <glad/gl.h>
+#include "Scene.hpp"
+#include "PostProcess.hpp"
+
+class Renderer
+{
+public:
+    
+    // Se inicializa lo que se va a renderizar
+    
+    void init();
+    void render(const Scene& scene, float aspect);
+    void resize(int w, int h);
+
+    // Tras obtener el archivo de escena se cargan texturas, heightmaps, skybox,etc
+
+    void load_from_scene(Scene& scene);
+
+private:
+
+    
+    // TERRENO
+    
+    GLuint program_ = 0;
+    GLint  locModel_ = -1;
+    GLint  locView_ = -1;
+    GLint  locProj_ = -1;
+    GLint  t_locDiffuse_ = -1;
+    GLuint terrain_tex_ = 0;
+
+    // Iluminacion
+
+    GLint t_locLightDir_ = -1;
+    GLint t_locLightColor_ = -1;
+    GLint t_locCameraPos_ = -1;
+
+    // Rocas (vegetacion)
+
+    GLuint veg_program_ = 0;
+    GLint  v_locModel_ = -1;
+    GLint  v_locView_ = -1;
+    GLint  v_locProj_ = -1;
+    GLint  v_locDiffuse_ = -1;
+    GLuint veg_tex_ = 0;
+
+    // SKYBOX
+
+    GLuint sky_program_ = 0;
+    GLint  s_locView_ = -1;
+    GLint  s_locProj_ = -1;
+    GLint  s_locSkybox_ = -1;
+
+    //postProcess
+
+    GLuint post_program_ = 0;
+    GLint  p_locScene_ = -1;
+    GLint  p_locGamma_ = -1;
+    GLint  p_locVig_ = -1;
+
+    PostProcess post_;
+};

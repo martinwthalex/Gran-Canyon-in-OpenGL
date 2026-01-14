@@ -1,0 +1,22 @@
+# MyLandscape scene file
+
+camera_pos 0 40 80
+camera_yaw -90
+camera_pitch -30
+
+light_dir -0.3 -1.0 -0.2
+light_color 1 1 1
+
+terrain_heightmap assets/heightmaps/heightmap.png
+terrain_diffuse assets/textures/grand-canyon.jpg
+terrain_grid 256 256
+terrain_size 200 200
+terrain_max_height 35
+
+skybox_dir assets/skybox
+skybox_faces sky-cube-map-0.png sky-cube-map-1.png sky-cube-map-2.png sky-cube-map-3.png sky-cube-map-4.png sky-cube-map-5.png
+
+# rocas (billboards)
+tree assets/textures/vegetation/rock.png  0 0 0   6
+tree assets/textures/vegetation/rock.png  8 0 6   6
+tree assets/textures/vegetation/rock.png -7 0 -5  6
