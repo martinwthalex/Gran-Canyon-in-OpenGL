@@ -1,91 +1,109 @@
 #include "Scene.hpp"
+
 #include <SDL3/SDL.h>
-#include <gtc/matrix_transform.hpp>         // translate, rotate, scale, perspective
+#include <gtc/matrix_transform.hpp>
+#include <cmath>
+#include <utility>
+
+Scene::RockInstance::RockInstance(std::string texture_path)
+    : texture(std::move(texture_path))
+{
+}
 
 Scene::Scene()
+    : camera(*root.add_child<Camera>()),
+      terrain(*root.add_child<Terrain>()),
+      rocks_root(*root.add_child<Node>())
 {
+}
 
-    terrain.build_from_heightmap(
-        "assets/heightmaps/heightmap.png",
-        256, 256,     // grid resolution
-        200.f, 200.f, // tamaño
-        30.f          // altura maxima
-    );
+Scene::RockInstance& Scene::add_rock(
+    const std::string& texture,
+    const glm::vec3& rock_position,
+    float rock_scale)
+{
+    RockInstance* instance = rocks_root.add_child<RockInstance>(texture);
+    instance->position = rock_position;
+    instance->scale = glm::vec3(rock_scale);
+    instance->terrain_offset_y = rock_position.y;
+    rocks.push_back(instance);
+    return *instance;
+}
 
-    skybox.init("assets/skybox", "rt.jpg", "lf.jpg", "up.jpg", "dn.jpg", "ft.jpg", "bk.jpg");
-
-    rock.create_unit_quad();
-
+void Scene::clear_rocks()
+{
+    rocks.clear();
+    rocks_root.clear_children();
 }
 
 void Scene::update(float dt)
 {
     time += dt;
-    
-    // animaciones automáticas del paisaje
-
-    // ANIMACION DEL SOL Y LA LUZ, COMO SE VA OSCURECIENDO Y ACLARANDO EL MAPA
-
     sun_time += dt;
 
-    float angle = sun_time * sun_speed;
+    const float angle = sun_time * sun_speed;
+    glm::mat4 rotation_matrix(1.f);
+    rotation_matrix = glm::rotate(rotation_matrix, angle, sun_axis);
 
-    glm::mat4 R(1.f);
-    R = glm::rotate(R, angle, sun_axis);
+    const glm::vec3 rotated_direction =
+        glm::vec3(rotation_matrix * glm::vec4(sun_base_dir, 0.f));
+    light_dir = glm::normalize(rotated_direction);
 
-    // Aplicar rotación
+    const float height = glm::clamp(-light_dir.y, 0.f, 1.f);
+    const glm::vec3 warm_color(1.f, 0.55f, 0.25f);
+    const glm::vec3 white_color(1.f);
+    const glm::vec3 sun_color = glm::mix(warm_color, white_color, height);
+    const float intensity = 0.15f + 0.85f * height;
+    light_color = sun_color * intensity;
 
-    glm::vec3 d = glm::vec3(R * glm::vec4(sun_base_dir, 0.0f));
-    light_dir = glm::normalize(d);
-
-    // Altura del sol
-
-    float height = glm::clamp(-light_dir.y, 0.0f, 1.0f);
-
-    // Colores
-
-    glm::vec3 warm = glm::vec3(1.0f, 0.55f, 0.25f);
-    glm::vec3 white = glm::vec3(1.0f);
-
-    glm::vec3 sun_col = glm::mix(warm, white, height);
-
-    // Intensidad
-
-    float intensity = 0.15f + 0.85f * height;
-    light_color = sun_col * intensity;
+    const glm::vec3 camera_position = camera.get_world_position();
+    for (RockInstance* instance : rocks)
+    {
+        const glm::vec3 direction = camera_position - instance->get_world_position();
+        instance->rotation.y = glm::degrees(std::atan2(direction.x, direction.z));
+    }
 }
 
 void Scene::build_from_loaded_data()
 {
-    // Terreno
+    // Construye los recursos graficos despues de cargar todos los datos
 
-    bool ok = terrain.build_from_heightmap(
+    const bool terrain_loaded = terrain.build_from_heightmap(
         terrain_heightmap_path,
-        terrain_grid_w, terrain_grid_h,
-        terrain_size_x, terrain_size_z,
+        terrain_grid_w,
+        terrain_grid_h,
+        terrain_size_x,
+        terrain_size_z,
         terrain_max_height
     );
 
-    SDL_Log("Terrain build: %s", ok ? "OK" : "FAILED");
+    SDL_Log("Terrain build: %s", terrain_loaded ? "OK" : "FAILED");
 
-    //Quad de rocas
+    if (terrain_loaded)
+    {
+        for (RockInstance* instance : rocks)
+        {
+            instance->position.y =
+                terrain.get_height_at(instance->position.x, instance->position.z) +
+                instance->terrain_offset_y;
+        }
+    }
 
     rock.create_unit_quad();
 
-    // Skybox
-
-    skybox.init(
+    const bool skybox_loaded = skybox.init(
         skybox_dir,
-        sky_rt, sky_lf,
-        sky_up, sky_dn,
-        sky_ft, sky_bk
+        sky_rt,
+        sky_lf,
+        sky_up,
+        sky_dn,
+        sky_ft,
+        sky_bk
     );
 
-    // Algunos logs para saber que esta cargando
-
+    SDL_Log("Skybox build: %s", skybox_loaded ? "OK" : "FAILED");
     SDL_Log("HEIGHTMAP PATH: %s", terrain_heightmap_path.c_str());
     SDL_Log("DIFFUSE PATH:  %s", terrain_diffuse_path.c_str());
     SDL_Log("SKYBOX DIR:    %s", skybox_dir.c_str());
-    SDL_Log("TREES COUNT:   %zu", rocks.size());
-
+    SDL_Log("ROCKS COUNT:   %zu", rocks.size());
 }

@@ -1,114 +1,170 @@
 #include "SceneLoader.hpp"
 #include "Scene.hpp"
+
 #include <SDL3/SDL.h>
+#include <exception>
 #include <fstream>
 #include <sstream>
+#include <vector>
 
-static bool read_line_tokens(std::istream& in, std::vector<std::string>& tok)
+static bool read_line_tokens(std::istream& input, std::vector<std::string>& tokens)
 {
-    
-    // Ya que en el archivo scene usamos titulos con # declaramos que no se hagan caso con un continue
-    // Esta funcion lee los tokens del .scene
-    tok.clear();
+    tokens.clear();
     std::string line;
-    while (std::getline(in, line))
-    {
-        if (line.empty()) continue;
-        if (line[0] == '#') continue;
 
-        std::istringstream ss(line);
-        std::string w;
-        while (ss >> w) tok.push_back(w);
-        if (!tok.empty()) return true;
+    while (std::getline(input, line))
+    {
+        if (line.empty() || line[0] == '#')
+            continue;
+
+        std::istringstream stream(line);
+        std::string token;
+        while (stream >> token)
+            tokens.push_back(token);
+
+        if (!tokens.empty())
+            return true;
     }
+
     return false;
+}
+
+static bool has_required_scene_data(const Scene& scene)
+{
+    const bool terrain_data =
+        !scene.terrain_heightmap_path.empty() &&
+        !scene.terrain_diffuse_path.empty() &&
+        scene.terrain_grid_w >= 2 &&
+        scene.terrain_grid_h >= 2 &&
+        scene.terrain_size_x > 0.f &&
+        scene.terrain_size_z > 0.f;
+
+    const bool skybox_data =
+        !scene.skybox_dir.empty() &&
+        !scene.sky_rt.empty() &&
+        !scene.sky_lf.empty() &&
+        !scene.sky_up.empty() &&
+        !scene.sky_dn.empty() &&
+        !scene.sky_ft.empty() &&
+        !scene.sky_bk.empty();
+
+    return terrain_data && skybox_data;
 }
 
 namespace udit
 {
     bool load_scene_from_file(Scene& scene, const std::string& path)
     {
-        
-        // Se carga la escena desde el path que se pasa por parametro
-        
-        std::ifstream f(path);
-
-        if (!f.is_open())
+        std::ifstream file(path);
+        if (!file.is_open())
         {
             SDL_Log("Cannot open scene file: %s", path.c_str());
             return false;
         }
 
-        std::vector<std::string> t;
+        scene.clear_rocks();
+        std::vector<std::string> tokens;
 
-        while (read_line_tokens(f, t))
+        try
         {
-            
-            const std::string& key = t[0];
+            while (read_line_tokens(file, tokens))
+            {
+                const std::string& key = tokens[0];
 
-            if (key == "camera_pos" && t.size() == 4)
-            {
-                scene.camera.position = { std::stof(t[1]), std::stof(t[2]), std::stof(t[3]) };
-            }
-            else if (key == "camera_yaw" && t.size() == 2)
-            {
-                scene.camera.yaw = std::stof(t[1]);
-            }
-            else if (key == "camera_pitch" && t.size() == 2)
-            {
-                scene.camera.pitch = std::stof(t[1]);
-            }
-            else if (key == "light_dir" && t.size() == 4)
-            {
-                scene.light_dir = { std::stof(t[1]), std::stof(t[2]), std::stof(t[3]) };
-            }
-            else if (key == "light_color" && t.size() == 4)
-            {
-                scene.light_color = { std::stof(t[1]), std::stof(t[2]), std::stof(t[3]) };
-            }
-            else if (key == "terrain_heightmap" && t.size() == 2)
-            {
-                scene.terrain_heightmap_path = t[1];
-            }
-            else if (key == "terrain_diffuse" && t.size() == 2)
-            {
-                scene.terrain_diffuse_path = t[1];
-            }
-            else if (key == "terrain_grid" && t.size() == 3)
-            {
-                scene.terrain_grid_w = (unsigned)std::stoul(t[1]);
-                scene.terrain_grid_h = (unsigned)std::stoul(t[2]);
-            }
-            else if (key == "terrain_size" && t.size() == 3)
-            {
-                scene.terrain_size_x = std::stof(t[1]);
-                scene.terrain_size_z = std::stof(t[2]);
-            }
-            else if (key == "terrain_max_height" && t.size() == 2)
-            {
-                scene.terrain_max_height = std::stof(t[1]);
-            }
-            else if (key == "skybox_dir" && t.size() == 2)
-            {
-                scene.skybox_dir = t[1];
-            }
-            else if (key == "skybox_faces" && t.size() == 7)
-            {
-                scene.sky_rt = t[1]; scene.sky_lf = t[2];
-                scene.sky_up = t[3]; scene.sky_dn = t[4];
-                scene.sky_ft = t[5]; scene.sky_bk = t[6];
-            }
-            else if (key == "tree" && t.size() == 6)
-            {
-                Scene::TreeInstance inst;
-                inst.texture = t[1];
-                inst.pos = { std::stof(t[2]), std::stof(t[3]), std::stof(t[4]) };
-                inst.scale = std::stof(t[5]);
-                scene.rocks.push_back(inst);
+                if (key == "camera_pos" && tokens.size() == 4)
+                {
+                    scene.camera.position = {
+                        std::stof(tokens[1]),
+                        std::stof(tokens[2]),
+                        std::stof(tokens[3])
+                    };
+                }
+                else if (key == "camera_yaw" && tokens.size() == 2)
+                {
+                    scene.camera.set_yaw(std::stof(tokens[1]));
+                }
+                else if (key == "camera_pitch" && tokens.size() == 2)
+                {
+                    scene.camera.set_pitch(std::stof(tokens[1]));
+                }
+                else if (key == "light_dir" && tokens.size() == 4)
+                {
+                    scene.light_dir = {
+                        std::stof(tokens[1]),
+                        std::stof(tokens[2]),
+                        std::stof(tokens[3])
+                    };
+                }
+                else if (key == "light_color" && tokens.size() == 4)
+                {
+                    scene.light_color = {
+                        std::stof(tokens[1]),
+                        std::stof(tokens[2]),
+                        std::stof(tokens[3])
+                    };
+                }
+                else if (key == "terrain_heightmap" && tokens.size() == 2)
+                {
+                    scene.terrain_heightmap_path = tokens[1];
+                }
+                else if (key == "terrain_diffuse" && tokens.size() == 2)
+                {
+                    scene.terrain_diffuse_path = tokens[1];
+                }
+                else if (key == "terrain_grid" && tokens.size() == 3)
+                {
+                    scene.terrain_grid_w = (unsigned)std::stoul(tokens[1]);
+                    scene.terrain_grid_h = (unsigned)std::stoul(tokens[2]);
+                }
+                else if (key == "terrain_size" && tokens.size() == 3)
+                {
+                    scene.terrain_size_x = std::stof(tokens[1]);
+                    scene.terrain_size_z = std::stof(tokens[2]);
+                }
+                else if (key == "terrain_max_height" && tokens.size() == 2)
+                {
+                    scene.terrain_max_height = std::stof(tokens[1]);
+                }
+                else if (key == "skybox_dir" && tokens.size() == 2)
+                {
+                    scene.skybox_dir = tokens[1];
+                }
+                else if (key == "skybox_faces" && tokens.size() == 7)
+                {
+                    scene.sky_rt = tokens[1];
+                    scene.sky_lf = tokens[2];
+                    scene.sky_up = tokens[3];
+                    scene.sky_dn = tokens[4];
+                    scene.sky_ft = tokens[5];
+                    scene.sky_bk = tokens[6];
+                }
+                else if ((key == "rock" || key == "tree") && tokens.size() == 6)
+                {
+                    const glm::vec3 position(
+                        std::stof(tokens[2]),
+                        std::stof(tokens[3]),
+                        std::stof(tokens[4])
+                    );
+                    scene.add_rock(tokens[1], position, std::stof(tokens[5]));
+                }
+                else
+                {
+                    SDL_Log("Unknown or invalid scene entry: %s", key.c_str());
+                    return false;
+                }
             }
         }
+        catch (const std::exception& error)
+        {
+            SDL_Log("Invalid scene value: %s", error.what());
+            return false;
+        }
 
-        // Comprobamos que se ha cargado bien la escena
+        if (!has_required_scene_data(scene))
+        {
+            SDL_Log("Scene file is missing required terrain or skybox data");
+            return false;
+        }
 
         SDL_Log("Scene loaded OK: %s", path.c_str());
         return true;

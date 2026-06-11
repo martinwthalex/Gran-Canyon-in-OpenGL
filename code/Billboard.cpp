@@ -8,8 +8,12 @@ Billboard::~Billboard()
 
 void Billboard::create_unit_quad()
 {
+    if (vbo_) glDeleteBuffers(1, &vbo_);
+    if (vao_) glDeleteVertexArrays(1, &vao_);
+    vbo_ = 0;
+    vao_ = 0;
     
-    // Se dibuja un quad vertical centrado en origen 1x1 de tamaño
+    // Dibuja un quad vertical de una unidad centrado en el origen
 
     const float v[] = {
         // pos              // uv

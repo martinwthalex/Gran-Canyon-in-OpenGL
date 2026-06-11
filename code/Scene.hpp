@@ -1,56 +1,72 @@
 #pragma once
-#include "Camera.hpp"
-#include "Mesh.hpp"
-#include "Terrain.hpp"
+
 #include "Billboard.hpp"
+#include "Camera.hpp"
+#include "Node.hpp"
 #include "Skybox.hpp"
+#include "Terrain.hpp"
+
+#include <string>
+#include <vector>
 
 class Scene
 {
 public:
-    
+    struct RockInstance : public Node
+    {
+        explicit RockInstance(std::string texture_path);
+
+        std::string texture;
+        float terrain_offset_y = 0.f;
+    };
+
     Scene();
 
     void update(float dt);
+    void build_from_loaded_data();
+
+    RockInstance& add_rock(const std::string& texture, const glm::vec3& position, float scale);
+    void clear_rocks();
 
 public:
-    
-    Camera camera;
-    Mesh   test_mesh;
-    Terrain terrain;
+    Node root;
+    Camera& camera;
+    Terrain& terrain;
+    Node& rocks_root;
+
     Billboard rock;
     Skybox skybox;
+    std::vector<RockInstance*> rocks;
 
-    // Animación del sol
+    // Parametros de la animacion del sol
 
-    float sun_time = 0.f;                           // tiempo acumulado
-    float sun_speed = 0.5f;                         // radianes/seg (lento)
-    glm::vec3 sun_axis = glm::vec3(0.f, 0.f, 1.f); // eje de rotación Z
-    glm::vec3 sun_base_dir = glm::normalize(glm::vec3(-0.3f, -1.0f, -0.2f));
-
-    // Direccion y color de la luz
+    float sun_time = 0.f;
+    float sun_speed = 0.5f;
+    glm::vec3 sun_axis = glm::vec3(0.f, 0.f, 1.f);
+    glm::vec3 sun_base_dir = glm::normalize(glm::vec3(-0.3f, -1.f, -0.2f));
 
     glm::vec3 light_dir = glm::vec3(-0.3f, -1.f, -0.2f);
     glm::vec3 light_color = glm::vec3(1.f);
 
-    // Heightmap y parametros del terreno
+    // Parametros del terreno cargados desde el archivo de escena
 
     std::string terrain_heightmap_path;
     std::string terrain_diffuse_path;
-    unsigned terrain_grid_w = 256, terrain_grid_h = 256;
-    float terrain_size_x = 200.f, terrain_size_z = 200.f;
+    unsigned terrain_grid_w = 256;
+    unsigned terrain_grid_h = 256;
+    float terrain_size_x = 200.f;
+    float terrain_size_z = 200.f;
     float terrain_max_height = 35.f;
 
-    // Skybox y sus caras
+    // Parametros del skybox cargados desde el archivo de escena
 
     std::string skybox_dir;
-    std::string sky_rt, sky_lf, sky_up, sky_dn, sky_ft, sky_bk;
+    std::string sky_rt;
+    std::string sky_lf;
+    std::string sky_up;
+    std::string sky_dn;
+    std::string sky_ft;
+    std::string sky_bk;
 
-    struct TreeInstance { std::string texture; glm::vec3 pos; float scale; };
-    std::vector<TreeInstance> rocks;
-
-    float  time = 0.f;
-
-    void build_from_loaded_data();
-
+    float time = 0.f;
 };

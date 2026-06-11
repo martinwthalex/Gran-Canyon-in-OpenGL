@@ -4,6 +4,7 @@
 #include <glm.hpp>
 #include <utility>
 #include <algorithm>
+#include <cmath>
 
 Terrain::~Terrain()
 {
@@ -16,6 +17,11 @@ Terrain::Terrain(Terrain&& other) noexcept
     vbo_ = std::exchange(other.vbo_, 0);
     ebo_ = std::exchange(other.ebo_, 0);
     index_count_ = std::exchange(other.index_count_, 0);
+    heights_ = std::move(other.heights_);
+    grid_w_ = std::exchange(other.grid_w_, 0);
+    grid_h_ = std::exchange(other.grid_h_, 0);
+    world_size_x_ = std::exchange(other.world_size_x_, 0.f);
+    world_size_z_ = std::exchange(other.world_size_z_, 0.f);
 }
 
 Terrain& Terrain::operator=(Terrain&& other) noexcept
@@ -27,6 +33,11 @@ Terrain& Terrain::operator=(Terrain&& other) noexcept
         vbo_ = std::exchange(other.vbo_, 0);
         ebo_ = std::exchange(other.ebo_, 0);
         index_count_ = std::exchange(other.index_count_, 0);
+        heights_ = std::move(other.heights_);
+        grid_w_ = std::exchange(other.grid_w_, 0);
+        grid_h_ = std::exchange(other.grid_h_, 0);
+        world_size_x_ = std::exchange(other.world_size_x_, 0.f);
+        world_size_z_ = std::exchange(other.world_size_z_, 0.f);
     }
     return *this;
 }
@@ -38,13 +49,18 @@ void Terrain::clear_gpu()
     if (vao_) glDeleteVertexArrays(1, &vao_);
     ebo_ = vbo_ = vao_ = 0;
     index_count_ = 0;
+    heights_.clear();
+    grid_w_ = 0;
+    grid_h_ = 0;
+    world_size_x_ = 0.f;
+    world_size_z_ = 0.f;
 }
 
 static float sample_height_clamped(const uint8_t* pixels, int img_w, int img_h, int x, int y)
 {
     x = glm::clamp(x, 0, img_w - 1);
     y = glm::clamp(y, 0, img_h - 1);
-    return pixels[y * img_w + x] / 255.0f; // 0..1
+    return pixels[y * img_w + x] / 255.0f;
 }
 
 void Terrain::compute_normals(std::vector<glm::vec3>& positions, const std::vector<unsigned>& indices,
@@ -85,6 +101,9 @@ bool Terrain::build_from_heightmap(
 {
     clear_gpu();
 
+    if (grid_w < 2 || grid_h < 2 || world_size_x <= 0.f || world_size_z <= 0.f)
+        return false;
+
     // Cargamos imagen en escala de grises
     
     auto img = udit::load_image<uint8_t>(heightmap_path);
@@ -99,6 +118,12 @@ bool Terrain::build_from_heightmap(
 
     std::vector<glm::vec3> positions;
     positions.reserve((size_t)grid_w * (size_t)grid_h);
+    heights_.reserve((size_t)grid_w * (size_t)grid_h);
+
+    grid_w_ = grid_w;
+    grid_h_ = grid_h;
+    world_size_x_ = world_size_x;
+    world_size_z_ = world_size_z;
 
     const float dx = world_size_x / float(grid_w - 1);
     const float dz = world_size_z / float(grid_h - 1);
@@ -113,6 +138,7 @@ bool Terrain::build_from_heightmap(
 
             float h01 = sample_height_clamped(pixels, img_w, img_h, px, pz);
             float y = h01 * max_height;
+            heights_.push_back(y);
 
             float wx = -world_size_x * 0.5f + float(x) * dx;
             float wz = -world_size_z * 0.5f + float(z) * dz;
@@ -122,7 +148,7 @@ bool Terrain::build_from_heightmap(
         }
     }
 
-    // Índices, 2 triángulos por celda
+    // Genera dos triangulos por cada celda
 
     std::vector<unsigned> indices;
     indices.reserve((size_t)(grid_w - 1) * (size_t)(grid_h - 1) * 6);
@@ -196,4 +222,38 @@ void Terrain::draw() const
     glBindVertexArray(vao_);
     glDrawElements(GL_TRIANGLES, index_count_, GL_UNSIGNED_INT, (void*)0);
     glBindVertexArray(0);
+}
+
+float Terrain::get_height_at(float world_x, float world_z) const
+{
+    if (heights_.empty() || grid_w_ < 2 || grid_h_ < 2)
+        return 0.f;
+
+    const float grid_x = glm::clamp(
+        world_x / world_size_x_ + 0.5f,
+        0.f,
+        1.f
+    ) * float(grid_w_ - 1);
+
+    const float grid_z = glm::clamp(
+        world_z / world_size_z_ + 0.5f,
+        0.f,
+        1.f
+    ) * float(grid_h_ - 1);
+
+    const unsigned x0 = (unsigned)std::floor(grid_x);
+    const unsigned z0 = (unsigned)std::floor(grid_z);
+    const unsigned x1 = std::min(x0 + 1, grid_w_ - 1);
+    const unsigned z1 = std::min(z0 + 1, grid_h_ - 1);
+    const float tx = grid_x - float(x0);
+    const float tz = grid_z - float(z0);
+
+    const auto height = [this](unsigned x, unsigned z)
+    {
+        return heights_[size_t(z) * size_t(grid_w_) + size_t(x)];
+    };
+
+    const float top = glm::mix(height(x0, z0), height(x1, z0), tx);
+    const float bottom = glm::mix(height(x0, z1), height(x1, z1), tx);
+    return glm::mix(top, bottom, tz);
 }

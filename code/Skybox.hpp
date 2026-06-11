@@ -26,6 +26,8 @@ public:
     GLuint texture_id() const { return cubemap_tex_; }
 
 private:
+    void clear_gpu();
+
     GLuint vao_ = 0;
     GLuint vbo_ = 0;
     GLuint cubemap_tex_ = 0;

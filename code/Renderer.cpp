@@ -2,11 +2,11 @@
 #include "opengl-recipes.hpp"
 
 #include <SDL3/SDL.h>
+#include <algorithm>
 #include <fstream>
 #include <sstream>
 
 #include <glm.hpp>
-#include <gtc/matrix_transform.hpp>
 
 static std::string read_text_file(const std::string& path)
 {
@@ -24,6 +24,21 @@ static std::string read_text_file(const std::string& path)
     return ss.str();
 }
 
+Renderer::~Renderer()
+{
+    if (terrain_tex_) glDeleteTextures(1, &terrain_tex_);
+
+    for (const auto& texture : vegetation_textures_)
+    {
+        if (texture.second) glDeleteTextures(1, &texture.second);
+    }
+
+    if (program_) glDeleteProgram(program_);
+    if (veg_program_) glDeleteProgram(veg_program_);
+    if (sky_program_) glDeleteProgram(sky_program_);
+    if (post_program_) glDeleteProgram(post_program_);
+}
+
 void Renderer::init()
 {
     glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
@@ -37,7 +52,8 @@ void Renderer::init()
     const std::string svert = read_text_file("shaders/skybox.vert");
     const std::string sfrag = read_text_file("shaders/skybox.frag");
 
-    // POST shaders
+    // Carga los shaders de postproceso
+
     const std::string pvert = read_text_file("shaders/post.vert");
     const std::string pfrag = read_text_file("shaders/post.frag");
     post_program_ = udit::compile_shaders(pvert, pfrag);
@@ -46,14 +62,15 @@ void Renderer::init()
     veg_program_ = udit::compile_shaders(veg_vert, veg_frag);
     sky_program_ = udit::compile_shaders(svert, sfrag);
 
-    // Skybox
+    // Prepara los uniforms del skybox
+
     glUseProgram(sky_program_);
     s_locView_ = glGetUniformLocation(sky_program_, "uView");
     s_locProj_ = glGetUniformLocation(sky_program_, "uProj");
     s_locSkybox_ = glGetUniformLocation(sky_program_, "uSkybox");
     glUniform1i(s_locSkybox_, 0);
 
-    // terreno
+    // Prepara los uniforms del terreno
 
     glUseProgram(program_);
     locModel_ = glGetUniformLocation(program_, "uModel");
@@ -67,7 +84,7 @@ void Renderer::init()
 
     glUniform1i(t_locDiffuse_, 0);
 
-    // ROCAS (vegetacion)
+    // Prepara los uniforms de los elementos transparentes
 
     glUseProgram(veg_program_);
     v_locModel_ = glGetUniformLocation(veg_program_, "uModel");
@@ -76,14 +93,14 @@ void Renderer::init()
     v_locDiffuse_ = glGetUniformLocation(veg_program_, "uDiffuse");
     glUniform1i(v_locDiffuse_, 0);
 
-    // Postprocesado
+    // Prepara los uniforms del postproceso
 
     glUseProgram(post_program_);
     p_locScene_ = glGetUniformLocation(post_program_, "uScene");
     p_locGamma_ = glGetUniformLocation(post_program_, "uGamma");
     p_locVig_ = glGetUniformLocation(post_program_, "uVignetteStrength");
     glUniform1i(p_locScene_, 0);    
-    post_.init(1600, 800); // mismas dimensiones de cuando inicializamos la ventana
+    post_.init(1600, 800);
 
 }
 
@@ -93,7 +110,7 @@ void Renderer::render(const Scene& scene, float aspect)
     glm::mat4 view = scene.camera.get_view_matrix();
     glm::mat4 proj = scene.camera.get_proj_matrix(aspect);
 
-    // Escena en FBO
+    // Renderiza la escena en el FBO
 
     post_.begin();
 
@@ -103,11 +120,11 @@ void Renderer::render(const Scene& scene, float aspect)
 
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    // Se renderiza el TERRENO
+    // Renderiza el terreno
 
     glUseProgram(program_);
 
-    glm::mat4 terrain_model(1.f);
+    const glm::mat4 terrain_model = scene.terrain.get_uniform_matrix();
 
     glUniformMatrix4fv(locModel_, 1, GL_FALSE, &terrain_model[0][0]);
     glUniformMatrix4fv(locView_, 1, GL_FALSE, &view[0][0]);
@@ -116,11 +133,11 @@ void Renderer::render(const Scene& scene, float aspect)
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, terrain_tex_);
 
-    // Se carga la LUZ desde SCENE
+    // Carga la iluminacion definida por la escena
 
     glm::vec3 lightDir = glm::normalize(scene.light_dir);
     glm::vec3 lightCol = scene.light_color;
-    glm::vec3 camPos = scene.camera.position; // o getter
+    glm::vec3 camPos = scene.camera.get_world_position();
 
     glUniform3fv(t_locLightDir_, 1, &lightDir[0]);
     glUniform3fv(t_locLightColor_, 1, &lightCol[0]);
@@ -128,7 +145,7 @@ void Renderer::render(const Scene& scene, float aspect)
 
     scene.terrain.draw();
 
-    // Se renderizan las ROCAS
+    // Renderiza los elementos transparentes de atras hacia delante
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -139,25 +156,45 @@ void Renderer::render(const Scene& scene, float aspect)
     glUniformMatrix4fv(v_locView_, 1, GL_FALSE, &view[0][0]);
     glUniformMatrix4fv(v_locProj_, 1, GL_FALSE, &proj[0][0]);
 
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, veg_tex_);
+    transparent_rocks_.assign(
+        scene.rocks.begin(),
+        scene.rocks.end()
+    );
 
-    for (const auto& inst : scene.rocks)// los trees son rocks
+    std::sort(
+        transparent_rocks_.begin(),
+        transparent_rocks_.end(),
+        [&camPos](const Scene::RockInstance* left, const Scene::RockInstance* right)
+        {
+            const glm::vec3 left_offset = left->get_world_position() - camPos;
+            const glm::vec3 right_offset = right->get_world_position() - camPos;
+            return glm::dot(left_offset, left_offset) > glm::dot(right_offset, right_offset);
+        }
+    );
+
+    GLuint bound_texture = 0;
+    for (const Scene::RockInstance* instance : transparent_rocks_)
     {
-        
-        glm::mat4 m(1.f);
-        m = glm::translate(m, inst.pos);
-        m = glm::scale(m, glm::vec3(inst.scale));
+        const auto texture = vegetation_textures_.find(instance->texture);
+        const GLuint texture_id =
+            texture != vegetation_textures_.end() ? texture->second : 0;
 
-        glUniformMatrix4fv(v_locModel_, 1, GL_FALSE, &m[0][0]);
+        if (texture_id != bound_texture)
+        {
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, texture_id);
+            bound_texture = texture_id;
+        }
+
+        const glm::mat4 model = instance->get_uniform_matrix();
+        glUniformMatrix4fv(v_locModel_, 1, GL_FALSE, &model[0][0]);
         scene.rock.draw();
-
     }
 
     glDepthMask(GL_TRUE);
     glDisable(GL_BLEND);
 
-    // Se renderiza el SKYBOX
+    // Renderiza el skybox al fondo de la escena
 
     glDepthFunc(GL_LEQUAL);
     glDepthMask(GL_FALSE);
@@ -176,7 +213,7 @@ void Renderer::render(const Scene& scene, float aspect)
 
     post_.end();
 
-    // Pass 2 - post pantalla
+    // Aplica el postproceso sobre la imagen completa
 
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_BLEND);
@@ -194,18 +231,33 @@ void Renderer::render(const Scene& scene, float aspect)
     glEnable(GL_DEPTH_TEST);
 }
 
-void Renderer::load_from_scene(Scene& scene) {
+void Renderer::load_from_scene(const Scene& scene)
+{
+    if (terrain_tex_) glDeleteTextures(1, &terrain_tex_);
+
+    for (const auto& texture : vegetation_textures_)
+    {
+        if (texture.second) glDeleteTextures(1, &texture.second);
+    }
+    vegetation_textures_.clear();
     
     SDL_Log("terrain diffuse path = %s", scene.terrain_diffuse_path.c_str());
     terrain_tex_ = udit::create_texture_2d_rgb(scene.terrain_diffuse_path);
     SDL_Log("terrain_tex_ = %u", terrain_tex_);
 
-    if (!scene.rocks.empty())
-        veg_tex_ = udit::create_texture_2d_rgba(scene.rocks[0].texture);
+    for (const Scene::RockInstance* instance : scene.rocks)
+    {
+        if (vegetation_textures_.find(instance->texture) == vegetation_textures_.end())
+        {
+            vegetation_textures_[instance->texture] =
+                udit::create_texture_2d_rgba(instance->texture);
+        }
+    }
 
 }
 
-void Renderer::resize(int w, int h) {
+void Renderer::resize(int w, int h)
+{
     post_.resize(w, h);
 }
 

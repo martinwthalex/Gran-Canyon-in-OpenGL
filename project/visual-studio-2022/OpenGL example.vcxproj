@@ -46,9 +46,13 @@
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <OutDir>$(SolutionDir)..\..\binaries\MyLandscape\</OutDir>
+    <LocalDebuggerWorkingDirectory>$(SolutionDir)..\..\binaries\MyLandscape</LocalDebuggerWorkingDirectory>
+    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <OutDir>$(SolutionDir)..\..\binaries\MyLandscape\</OutDir>
+    <LocalDebuggerWorkingDirectory>$(SolutionDir)..\..\binaries\MyLandscape</LocalDebuggerWorkingDirectory>
+    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
@@ -83,7 +87,7 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>SDL3.lib;opengl32.lib;glad-static-debug.lib;soil2-static-debug.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>SDL3.lib;opengl32.lib;glad-static-release.lib;soil2-static-release.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>$(SolutionDir)..\..\libraries;$(SolutionDir)..\..\libraries\glad\lib\x64;$(SolutionDir)..\..\libraries\soil2\lib\x64</AdditionalLibraryDirectories>
     </Link>
     <ProjectReference>
@@ -94,10 +98,7 @@
     <ClCompile Include="..\..\code\App.cpp" />
     <ClCompile Include="..\..\code\Billboard.cpp" />
     <ClCompile Include="..\..\code\camera.cpp" />
-    <ClCompile Include="..\..\code\main.cpp">
-      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">"C:\Users\Alejandro\Documents\SDL3\include";%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Release|x64'">"C:\Users\Alejandro\Documents\SDL3\include";%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-    </ClCompile>
+    <ClCompile Include="..\..\code\main.cpp" />
     <ClCompile Include="..\..\code\Mesh.cpp" />
     <ClCompile Include="..\..\code\opengl-recipes.cpp" />
     <ClCompile Include="..\..\code\PostProcess.cpp" />

@@ -2,10 +2,18 @@
 #include <glad/gl.h>
 #include "Scene.hpp"
 #include "PostProcess.hpp"
+#include <string>
+#include <unordered_map>
+#include <vector>
 
 class Renderer
 {
 public:
+    ~Renderer();
+
+    Renderer() = default;
+    Renderer(const Renderer&) = delete;
+    Renderer& operator=(const Renderer&) = delete;
     
     // Se inicializa lo que se va a renderizar
     
@@ -15,7 +23,7 @@ public:
 
     // Tras obtener el archivo de escena se cargan texturas, heightmaps, skybox,etc
 
-    void load_from_scene(Scene& scene);
+    void load_from_scene(const Scene& scene);
 
 private:
 
@@ -42,7 +50,8 @@ private:
     GLint  v_locView_ = -1;
     GLint  v_locProj_ = -1;
     GLint  v_locDiffuse_ = -1;
-    GLuint veg_tex_ = 0;
+    std::unordered_map<std::string, GLuint> vegetation_textures_;
+    std::vector<const Scene::RockInstance*> transparent_rocks_;
 
     // SKYBOX
 

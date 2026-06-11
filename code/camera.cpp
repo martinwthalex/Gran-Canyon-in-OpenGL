@@ -1,24 +1,32 @@
 #include "Camera.hpp"
-#include <gtc/matrix_transform.hpp>
+
 #include <algorithm>
 #include <cmath>
+#include <gtc/matrix_inverse.hpp>
+#include <gtc/matrix_transform.hpp>
 
-static glm::vec3 forward_from_yaw_pitch(float yaw_deg, float pitch_deg)
+Camera::Camera()
 {
-    const float yaw = glm::radians(yaw_deg);
-    const float pitch = glm::radians(pitch_deg);
+    position = glm::vec3(0.f, 40.f, 80.f);
+    set_yaw(-90.f);
+    set_pitch(-30.f);
+}
 
-    glm::vec3 f;
-    f.x = std::cos(yaw) * std::cos(pitch);
-    f.y = std::sin(pitch);
-    f.z = std::sin(yaw) * std::cos(pitch);
-    return glm::normalize(f);
+glm::vec3 Camera::get_forward() const
+{
+    const float yaw = glm::radians(get_yaw());
+    const float pitch = glm::radians(get_pitch());
+
+    glm::vec3 forward;
+    forward.x = std::cos(yaw) * std::cos(pitch);
+    forward.y = std::sin(pitch);
+    forward.z = std::sin(yaw) * std::cos(pitch);
+    return glm::normalize(forward);
 }
 
 glm::mat4 Camera::get_view_matrix() const
 {
-    glm::vec3 f = forward_from_yaw_pitch(yaw, pitch);
-    return glm::lookAt(position, position + f, glm::vec3(0.f, 1.f, 0.f));
+    return glm::inverse(get_uniform_matrix());
 }
 
 glm::mat4 Camera::get_proj_matrix(float aspect) const
@@ -26,26 +34,42 @@ glm::mat4 Camera::get_proj_matrix(float aspect) const
     return glm::perspective(glm::radians(fov), aspect, 0.1f, 500.f);
 }
 
+float Camera::get_yaw() const
+{
+    return -rotation.y - 90.f;
+}
+
+float Camera::get_pitch() const
+{
+    return rotation.x;
+}
+
+void Camera::set_yaw(float yaw)
+{
+    rotation.y = -yaw - 90.f;
+}
+
+void Camera::set_pitch(float pitch)
+{
+    rotation.x = glm::clamp(pitch, -89.f, 89.f);
+}
+
 void Camera::process_keyboard(bool w, bool a, bool s, bool d, bool up, bool down, float dt)
 {
-    glm::vec3 f = forward_from_yaw_pitch(yaw, pitch);
-    glm::vec3 right = glm::normalize(glm::cross(f, glm::vec3(0.f, 1.f, 0.f)));
+    const glm::vec3 forward = get_forward();
+    const glm::vec3 right = glm::normalize(glm::cross(forward, glm::vec3(0.f, 1.f, 0.f)));
+    const float velocity = move_speed * dt;
 
-    float v = move_speed * dt;
-
-    if (w) position += f * v;
-    if (s) position -= f * v;
-    if (d) position += right * v;
-    if (a) position -= right * v;
-
-    if (up)   position.y += v;
-    if (down) position.y -= v;
+    if (w) position += forward * velocity;
+    if (s) position -= forward * velocity;
+    if (d) position += right * velocity;
+    if (a) position -= right * velocity;
+    if (up) position.y += velocity;
+    if (down) position.y -= velocity;
 }
 
 void Camera::process_mouse(float dx, float dy)
 {
-    yaw += dx * mouse_sens;
-    pitch -= dy * mouse_sens;
-
-    pitch = glm::clamp(pitch, -89.f, 89.f);
+    set_yaw(get_yaw() + dx * mouse_sens);
+    set_pitch(get_pitch() - dy * mouse_sens);
 }

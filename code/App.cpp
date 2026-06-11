@@ -1,6 +1,7 @@
 #include "App.hpp"
 #include <glad/gl.h>
 #include "SceneLoader.hpp"
+#include <stdexcept>
 
 App::App(udit::Window& window)
     : window_(window)
@@ -16,7 +17,7 @@ App::App(udit::Window& window)
     glEnable(GL_DEPTH_TEST);
     glClearColor(0.05f, 0.05f, 0.08f, 1.f);
 
-    // Ratón relativo FPS
+    // Activa el movimiento relativo del raton
 
     SDL_SetWindowRelativeMouseMode(window_.get_native_handle(), true);
 
@@ -24,7 +25,7 @@ App::App(udit::Window& window)
 
     if (!udit::load_scene_from_file(scene_, "assets/scenes/landscape.scene"))
     {
-        SDL_Log("ERROR: Could not load scene file.");
+        throw std::runtime_error("Could not load scene file");
     }
     scene_.build_from_loaded_data();
 
@@ -32,7 +33,7 @@ App::App(udit::Window& window)
 
     renderer_.init();
 
-    // Carga las texturas según la scene
+    // Carga las texturas definidas por la escena
 
     renderer_.load_from_scene(scene_);
 

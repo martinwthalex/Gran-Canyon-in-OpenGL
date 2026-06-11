@@ -1,7 +1,8 @@
 #pragma once
 #include <glad/gl.h>
+#include "Node.hpp"
 
-class Mesh
+class Mesh : public Node
 {
 public:
     

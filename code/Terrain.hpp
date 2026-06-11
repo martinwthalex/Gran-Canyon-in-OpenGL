@@ -3,8 +3,9 @@
 #include <glm.hpp>
 #include <string>
 #include <vector>
+#include "Node.hpp"
 
-class Terrain
+class Terrain : public Node
 {
 public:
     
@@ -35,6 +36,8 @@ public:
 
     void draw() const;
 
+    float get_height_at(float world_x, float world_z) const;
+
 private:
     
     // Funcion que se llama desde el destructor para limpiar la GPU
@@ -55,4 +58,10 @@ private:
     GLuint ebo_ = 0;
 
     GLsizei index_count_ = 0;
+
+    std::vector<float> heights_;
+    unsigned grid_w_ = 0;
+    unsigned grid_h_ = 0;
+    float world_size_x_ = 0.f;
+    float world_size_z_ = 0.f;
 };

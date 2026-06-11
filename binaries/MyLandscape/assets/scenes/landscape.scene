@@ -14,9 +14,9 @@ terrain_size 200 200
 terrain_max_height 35
 
 skybox_dir assets/skybox
-skybox_faces sky-cube-map-0.png sky-cube-map-1.png sky-cube-map-2.png sky-cube-map-3.png sky-cube-map-4.png sky-cube-map-5.png
+skybox_faces sky-cube-map-3.png sky-cube-map-1.png sky-cube-map-4.png sky-cube-map-5.png sky-cube-map-2.png sky-cube-map-0.png
 
 # rocas (billboards)
-tree assets/textures/vegetation/rock.png  0 0 0   6
-tree assets/textures/vegetation/rock.png  8 0 6   6
-tree assets/textures/vegetation/rock.png -7 0 -5  6
+rock assets/textures/vegetation/rock.png  0 0 0   6
+rock assets/textures/vegetation/rock.png  8 0 6   6
+rock assets/textures/vegetation/rock.png -7 0 -5  6
