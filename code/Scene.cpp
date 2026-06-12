@@ -15,25 +15,87 @@ Scene::Scene()
       terrain(*root.add_child<Terrain>()),
       rocks_root(*root.add_child<Node>())
 {
+    root.set_name("root");
+    camera.set_name("camera");
+    terrain.set_name("terrain");
+    rocks_root.set_name("rocks");
 }
 
-Scene::RockInstance& Scene::add_rock(
+Node* Scene::find_node(const std::string& name)
+{
+    return root.find_node(name);
+}
+
+const Node* Scene::find_node(const std::string& name) const
+{
+    return root.find_node(name);
+}
+
+bool Scene::configure_node(
+    Node& node,
+    Node& parent,
+    const glm::vec3& node_position,
+    const glm::vec3& node_rotation,
+    const glm::vec3& node_scale)
+{
+    if (&node != &root && !node.set_parent(parent))
+        return false;
+
+    node.position = node_position;
+    node.rotation = node_rotation;
+    node.scale = node_scale;
+    return true;
+}
+
+Node* Scene::add_group(
+    const std::string& name,
+    Node& parent,
+    const glm::vec3& node_position,
+    const glm::vec3& node_rotation,
+    const glm::vec3& node_scale)
+{
+    if (find_node(name))
+        return nullptr;
+
+    Node* group = parent.add_child<Node>();
+    group->set_name(name);
+    group->position = node_position;
+    group->rotation = node_rotation;
+    group->scale = node_scale;
+    return group;
+}
+
+Scene::RockInstance* Scene::add_rock(
+    const std::string& name,
+    Node& parent,
     const std::string& texture,
     const glm::vec3& rock_position,
-    float rock_scale)
+    const glm::vec3& rock_rotation,
+    const glm::vec3& rock_scale)
 {
-    RockInstance* instance = rocks_root.add_child<RockInstance>(texture);
+    if (find_node(name))
+        return nullptr;
+
+    RockInstance* instance = parent.add_child<RockInstance>(texture);
+    instance->set_name(name);
     instance->position = rock_position;
-    instance->scale = glm::vec3(rock_scale);
+    instance->rotation = rock_rotation;
+    instance->scale = rock_scale;
     instance->terrain_offset_y = rock_position.y;
     rocks.push_back(instance);
-    return *instance;
+    return instance;
 }
 
 void Scene::clear_rocks()
 {
+    for (RockInstance* instance : rocks)
+    {
+        Node* parent = instance->get_parent();
+        if (parent)
+            parent->remove_child(instance);
+    }
+
     rocks.clear();
-    rocks_root.clear_children();
 }
 
 void Scene::update(float dt)
@@ -59,7 +121,17 @@ void Scene::update(float dt)
     const glm::vec3 camera_position = camera.get_world_position();
     for (RockInstance* instance : rocks)
     {
-        const glm::vec3 direction = camera_position - instance->get_world_position();
+        glm::vec3 camera_in_parent = camera_position;
+        const Node* parent = instance->get_parent();
+        if (parent)
+        {
+            camera_in_parent = glm::vec3(
+                glm::inverse(parent->get_uniform_matrix()) *
+                glm::vec4(camera_position, 1.f)
+            );
+        }
+
+        const glm::vec3 direction = camera_in_parent - instance->position;
         instance->rotation.y = glm::degrees(std::atan2(direction.x, direction.z));
     }
 }
@@ -81,11 +153,23 @@ void Scene::build_from_loaded_data()
 
     if (terrain_loaded)
     {
+        const glm::mat4 terrain_matrix = terrain.get_uniform_matrix();
+        const glm::mat4 inverse_terrain_matrix = glm::inverse(terrain_matrix);
+
         for (RockInstance* instance : rocks)
         {
-            instance->position.y =
-                terrain.get_height_at(instance->position.x, instance->position.z) +
+            glm::vec3 terrain_position = glm::vec3(
+                inverse_terrain_matrix *
+                glm::vec4(instance->get_world_position(), 1.f)
+            );
+
+            terrain_position.y =
+                terrain.get_height_at(terrain_position.x, terrain_position.z) +
                 instance->terrain_offset_y;
+
+            instance->set_world_position(
+                glm::vec3(terrain_matrix * glm::vec4(terrain_position, 1.f))
+            );
         }
     }
 

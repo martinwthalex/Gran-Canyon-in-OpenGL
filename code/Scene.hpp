@@ -25,7 +25,34 @@ public:
     void update(float dt);
     void build_from_loaded_data();
 
-    RockInstance& add_rock(const std::string& texture, const glm::vec3& position, float scale);
+    Node* find_node(const std::string& name);
+    const Node* find_node(const std::string& name) const;
+
+    Node* add_group(
+        const std::string& name,
+        Node& parent,
+        const glm::vec3& position,
+        const glm::vec3& rotation,
+        const glm::vec3& scale
+    );
+
+    RockInstance* add_rock(
+        const std::string& name,
+        Node& parent,
+        const std::string& texture,
+        const glm::vec3& position,
+        const glm::vec3& rotation,
+        const glm::vec3& scale
+    );
+
+    bool configure_node(
+        Node& node,
+        Node& parent,
+        const glm::vec3& position,
+        const glm::vec3& rotation,
+        const glm::vec3& scale
+    );
+
     void clear_rocks();
 
 public:
