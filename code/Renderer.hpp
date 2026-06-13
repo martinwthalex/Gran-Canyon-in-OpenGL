@@ -17,13 +17,13 @@ public:
     
     // Se inicializa lo que se va a renderizar
     
-    void init();
+    void init(int width, int height);
     void render(const Scene& scene, float aspect);
     void resize(int w, int h);
 
     // Tras obtener el archivo de escena se cargan texturas, heightmaps, skybox,etc
 
-    void load_from_scene(const Scene& scene);
+    bool load_from_scene(const Scene& scene);
 
 private:
 
@@ -42,6 +42,18 @@ private:
     GLint t_locLightDir_ = -1;
     GLint t_locLightColor_ = -1;
     GLint t_locCameraPos_ = -1;
+
+    // Mallas 3D
+
+    GLuint mesh_program_ = 0;
+    GLint m_locModel_ = -1;
+    GLint m_locView_ = -1;
+    GLint m_locProj_ = -1;
+    GLint m_locDiffuse_ = -1;
+    GLint m_locLightDir_ = -1;
+    GLint m_locLightColor_ = -1;
+    GLint m_locCameraPos_ = -1;
+    std::unordered_map<std::string, GLuint> mesh_textures_;
 
     // Rocas (vegetacion)
 

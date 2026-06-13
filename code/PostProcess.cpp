@@ -1,5 +1,6 @@
 #include "PostProcess.hpp"
 #include <SDL3/SDL.h>
+#include <stdexcept>
 
 PostProcess::~PostProcess()
 {
@@ -10,6 +11,9 @@ PostProcess::~PostProcess()
 
 void PostProcess::init(int width, int height)
 {
+    if (width <= 0 || height <= 0)
+        return;
+
     // Fullscreen quad (2 tris)
     // pos (x,y), uv (u,v)
     const float quad[] = {
@@ -42,6 +46,9 @@ void PostProcess::init(int width, int height)
 
 void PostProcess::resize(int width, int height)
 {
+    if (width <= 0 || height <= 0)
+        return;
+
     if (width == w_ && height == h_) return;
     destroy_fbo();
     create_fbo(width, height);
@@ -72,7 +79,10 @@ void PostProcess::create_fbo(int w, int h)
     glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth_rbo_);
 
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-        SDL_Log("PostProcess FBO not complete!");
+    {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        throw std::runtime_error("PostProcess FBO is not complete");
+    }
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
@@ -99,7 +109,7 @@ void PostProcess::end()
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void PostProcess::draw(GLuint /*post_program*/) const
+void PostProcess::draw() const
 {
     glBindVertexArray(quad_vao_);
     glDrawArrays(GL_TRIANGLES, 0, 6);

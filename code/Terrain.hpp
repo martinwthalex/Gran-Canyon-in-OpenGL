@@ -20,8 +20,8 @@ public:
     Terrain(const Terrain&) = delete;
     Terrain& operator=(const Terrain&) = delete;
 
-    Terrain(Terrain&&) noexcept;
-    Terrain& operator=(Terrain&&) noexcept;
+    Terrain(Terrain&&) = delete;
+    Terrain& operator=(Terrain&&) = delete;
 
     // Carga heightmap que es un PNG en escala de grises y genera una malla
 

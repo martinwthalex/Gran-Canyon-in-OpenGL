@@ -2,44 +2,12 @@
 #include "opengl-recipes.hpp"
 
 #include <glm.hpp>
-#include <utility>
 #include <algorithm>
 #include <cmath>
 
 Terrain::~Terrain()
 {
     clear_gpu();
-}
-
-Terrain::Terrain(Terrain&& other) noexcept
-{
-    vao_ = std::exchange(other.vao_, 0);
-    vbo_ = std::exchange(other.vbo_, 0);
-    ebo_ = std::exchange(other.ebo_, 0);
-    index_count_ = std::exchange(other.index_count_, 0);
-    heights_ = std::move(other.heights_);
-    grid_w_ = std::exchange(other.grid_w_, 0);
-    grid_h_ = std::exchange(other.grid_h_, 0);
-    world_size_x_ = std::exchange(other.world_size_x_, 0.f);
-    world_size_z_ = std::exchange(other.world_size_z_, 0.f);
-}
-
-Terrain& Terrain::operator=(Terrain&& other) noexcept
-{
-    if (this != &other)
-    {
-        clear_gpu();
-        vao_ = std::exchange(other.vao_, 0);
-        vbo_ = std::exchange(other.vbo_, 0);
-        ebo_ = std::exchange(other.ebo_, 0);
-        index_count_ = std::exchange(other.index_count_, 0);
-        heights_ = std::move(other.heights_);
-        grid_w_ = std::exchange(other.grid_w_, 0);
-        grid_h_ = std::exchange(other.grid_h_, 0);
-        world_size_x_ = std::exchange(other.world_size_x_, 0.f);
-        world_size_z_ = std::exchange(other.world_size_z_, 0.f);
-    }
-    return *this;
 }
 
 void Terrain::clear_gpu()
@@ -79,10 +47,15 @@ void Terrain::compute_normals(std::vector<glm::vec3>& positions, const std::vect
         const glm::vec3& p1 = positions[i1];
         const glm::vec3& p2 = positions[i2];
 
-        glm::vec3 n = glm::normalize(glm::cross(p1 - p0, p2 - p0));
-        normals[i0] += n;
-        normals[i1] += n;
-        normals[i2] += n;
+        const glm::vec3 cross_product = glm::cross(p1 - p0, p2 - p0);
+        const float length = glm::length(cross_product);
+        if (length > 0.f)
+        {
+            const glm::vec3 normal = cross_product / length;
+            normals[i0] += normal;
+            normals[i1] += normal;
+            normals[i2] += normal;
+        }
     }
 
     for (auto& n : normals)

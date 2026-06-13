@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Color.hpp"
 #include "Color_Buffer.hpp"
 #include <glad/gl.h>
 #include <memory>
@@ -48,7 +47,7 @@ namespace udit
                 reinterpret_cast< uint8_t * >(image->colors ())
             );
 
-            // Se libera la memoria que reservó SOIL2 para cargar la imagen:
+            // Se libera la memoria que reservo SOIL2 para cargar la imagen
 
             SOIL_free_image_data (loaded_pixels);
 
@@ -56,45 +55,6 @@ namespace udit
         }
 
         return nullptr;
-    }
-
-    template< typename COLOR_FORMAT >
-    GLuint create_texture_2d (const std::string & texture_path)
-    {
-        auto image = load_image< COLOR_FORMAT > (texture_path);
-
-        if (image)
-        {
-            GLuint texture_id;
-
-            glEnable      (GL_TEXTURE_2D );
-            glGenTextures (1, &texture_id);
-            glBindTexture (GL_TEXTURE_2D, texture_id);
-
-            glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_WRAP_S,     GL_CLAMP_TO_EDGE);
-            glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_WRAP_T,     GL_CLAMP_TO_EDGE);
-            glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-            glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-            glTexImage2D
-            (
-                GL_TEXTURE_2D,
-                0,
-                GL_R8,
-                image->get_width  (),
-                image->get_height (),
-                0,
-                GL_RED,
-                GL_UNSIGNED_BYTE,
-                image->colors ()
-            );
-
-            glGenerateMipmap (GL_TEXTURE_2D);
-
-            return texture_id;
-        }
-
-        return -1;
     }
 
     // Funcion para cargar texturas en rgb

@@ -1,6 +1,7 @@
 #pragma once
 #include <glad/gl.h>
 #include "Node.hpp"
+#include <string>
 
 class Mesh : public Node
 {
@@ -16,13 +17,21 @@ public:
     Mesh(const Mesh&) = delete;
     Mesh& operator=(const Mesh&) = delete;
 
-    Mesh(Mesh&& other) noexcept;
-    Mesh& operator=(Mesh&& other) noexcept;
+    Mesh(Mesh&&) = delete;
+    Mesh& operator=(Mesh&&) = delete;
 
-    void create_cube();
+    // Carga un objeto concreto de un archivo OBJ y calcula normales planas
+
+    bool load_from_obj(
+        const std::string& path,
+        const std::string& object_name = {}
+    );
+
     void draw() const;
 
 private:
+    void clear_gpu();
+
     GLuint vao_ = 0;
     GLuint vbo_ = 0;
     GLsizei vertex_count_ = 0;

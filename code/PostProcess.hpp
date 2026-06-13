@@ -24,7 +24,7 @@ public:
 
     // dibuja QUAD en fullscreen
 
-    void draw(GLuint post_program) const;
+    void draw() const;
 
 private:
     

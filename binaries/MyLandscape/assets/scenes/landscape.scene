@@ -37,3 +37,9 @@ skybox_faces sky-cube-map-3.png sky-cube-map-1.png sky-cube-map-4.png sky-cube-m
 rock rock_01 rocks assets/textures/vegetation/rock.png 0 0 0 0 0 0 6 6 6
 rock rock_02 rocks assets/textures/vegetation/rock.png 8 0 6 0 0 0 6 6 6
 rock rock_03 rocks assets/textures/vegetation/rock.png -7 0 -5 0 0 0 6 6 6
+
+# mesh name parent model object texture position rotation scale
+
+mesh mesh_rock_01 environment assets/Rock1.obj Cube assets/textures/vegetation/Rock-Texture-Surface.jpg -24 0 8 0 20 0 4 4 4
+mesh mesh_rock_02 environment assets/Rock1.obj Cube assets/textures/vegetation/Rock-Texture-Surface.jpg 18 0 -15 0 -35 0 3 3 3
+mesh mesh_rock_03 environment assets/Rock1.obj Cube assets/textures/vegetation/Rock-Texture-Surface.jpg 28 0 20 0 70 0 5 5 5

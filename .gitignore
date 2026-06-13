@@ -87,6 +87,7 @@ StyleCopReport.xml
 *.ilk
 *.meta
 *.obj
+!binaries/MyLandscape/assets/**/*.obj
 *.idb
 *.iobj
 *.pch

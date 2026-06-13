@@ -10,6 +10,16 @@ Scene::RockInstance::RockInstance(std::string texture_path)
 {
 }
 
+Scene::MeshInstance::MeshInstance(
+    std::string model_path,
+    std::string object_name,
+    std::string texture_path)
+    : model(std::move(model_path)),
+      object(std::move(object_name)),
+      texture(std::move(texture_path))
+{
+}
+
 Scene::Scene()
     : camera(*root.add_child<Camera>()),
       terrain(*root.add_child<Terrain>()),
@@ -86,6 +96,30 @@ Scene::RockInstance* Scene::add_rock(
     return instance;
 }
 
+Scene::MeshInstance* Scene::add_mesh(
+    const std::string& name,
+    Node& parent,
+    const std::string& model,
+    const std::string& object,
+    const std::string& texture,
+    const glm::vec3& mesh_position,
+    const glm::vec3& mesh_rotation,
+    const glm::vec3& mesh_scale)
+{
+    if (find_node(name))
+        return nullptr;
+
+    MeshInstance* instance =
+        parent.add_child<MeshInstance>(model, object, texture);
+    instance->set_name(name);
+    instance->position = mesh_position;
+    instance->rotation = mesh_rotation;
+    instance->scale = mesh_scale;
+    instance->terrain_offset_y = mesh_position.y;
+    meshes.push_back(instance);
+    return instance;
+}
+
 void Scene::clear_rocks()
 {
     for (RockInstance* instance : rocks)
@@ -98,9 +132,20 @@ void Scene::clear_rocks()
     rocks.clear();
 }
 
+void Scene::clear_meshes()
+{
+    for (MeshInstance* instance : meshes)
+    {
+        Node* parent = instance->get_parent();
+        if (parent)
+            parent->remove_child(instance);
+    }
+
+    meshes.clear();
+}
+
 void Scene::update(float dt)
 {
-    time += dt;
     sun_time += dt;
 
     const float angle = sun_time * sun_speed;
@@ -136,7 +181,7 @@ void Scene::update(float dt)
     }
 }
 
-void Scene::build_from_loaded_data()
+bool Scene::build_from_loaded_data()
 {
     // Construye los recursos graficos despues de cargar todos los datos
 
@@ -151,26 +196,48 @@ void Scene::build_from_loaded_data()
 
     SDL_Log("Terrain build: %s", terrain_loaded ? "OK" : "FAILED");
 
+    bool meshes_loaded = true;
     if (terrain_loaded)
     {
         const glm::mat4 terrain_matrix = terrain.get_uniform_matrix();
         const glm::mat4 inverse_terrain_matrix = glm::inverse(terrain_matrix);
 
-        for (RockInstance* instance : rocks)
+        const auto place_on_terrain =
+            [this, &terrain_matrix, &inverse_terrain_matrix](
+                Node& node,
+                float terrain_offset_y)
         {
             glm::vec3 terrain_position = glm::vec3(
                 inverse_terrain_matrix *
-                glm::vec4(instance->get_world_position(), 1.f)
+                glm::vec4(node.get_world_position(), 1.f)
             );
 
             terrain_position.y =
                 terrain.get_height_at(terrain_position.x, terrain_position.z) +
-                instance->terrain_offset_y;
+                terrain_offset_y;
 
-            instance->set_world_position(
+            node.set_world_position(
                 glm::vec3(terrain_matrix * glm::vec4(terrain_position, 1.f))
             );
-        }
+        };
+
+        for (RockInstance* instance : rocks)
+            place_on_terrain(*instance, instance->terrain_offset_y);
+
+        for (MeshInstance* instance : meshes)
+            place_on_terrain(*instance, instance->terrain_offset_y);
+    }
+
+    for (MeshInstance* instance : meshes)
+    {
+        const bool mesh_loaded =
+            instance->load_from_obj(instance->model, instance->object);
+        meshes_loaded = meshes_loaded && mesh_loaded;
+        SDL_Log(
+            "Mesh build %s: %s",
+            instance->get_name().c_str(),
+            mesh_loaded ? "OK" : "FAILED"
+        );
     }
 
     rock.create_unit_quad();
@@ -190,4 +257,11 @@ void Scene::build_from_loaded_data()
     SDL_Log("DIFFUSE PATH:  %s", terrain_diffuse_path.c_str());
     SDL_Log("SKYBOX DIR:    %s", skybox_dir.c_str());
     SDL_Log("ROCKS COUNT:   %zu", rocks.size());
+    SDL_Log("MESHES COUNT:  %zu", meshes.size());
+
+    const float light_length = glm::length(light_dir);
+    if (light_length > 0.f)
+        sun_base_dir = light_dir / light_length;
+
+    return terrain_loaded && meshes_loaded && skybox_loaded;
 }

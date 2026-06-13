@@ -51,6 +51,17 @@ Cada roca es un nodo independiente. Su posición vertical se interpreta como un
 desplazamiento sobre la altura del terreno. Durante la ejecución se orienta hacia
 la cámara para funcionar como billboard.
 
+## Mallas 3D
+
+```text
+mesh nombre padre modelo objeto textura px py pz rx ry rz sx sy sz
+```
+
+Cada malla es un nodo opaco independiente que carga un objeto de un archivo OBJ.
+El campo `objeto` selecciona el nombre declarado con `o` dentro del archivo. Se
+puede usar `-` para cargar todos los objetos. La posición vertical se interpreta
+como un desplazamiento sobre la altura del terreno.
+
 ## Iluminación y skybox
 
 ```text

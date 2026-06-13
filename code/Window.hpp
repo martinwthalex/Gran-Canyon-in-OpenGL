@@ -2,7 +2,6 @@
 
 #include <SDL3/SDL.h>
 #include <string>
-#include <utility>
 
 namespace udit
 {
@@ -23,8 +22,8 @@ namespace udit
 
     private:
 
-        SDL_Window  * window_handle;
-        SDL_GLContext opengl_context;
+        SDL_Window* window_handle = nullptr;
+        SDL_GLContext opengl_context = nullptr;
 
     public:
 
@@ -56,17 +55,8 @@ namespace udit
 
         Window & operator = (const Window & ) = delete;
         
-        Window(Window && other) noexcept
-        {
-            this->window_handle  = std::exchange (other.window_handle,  nullptr);
-            this->opengl_context = std::exchange (other.opengl_context, nullptr);
-        }
-
-        Window & operator = (Window && other) noexcept
-        {
-            this->window_handle  = std::exchange (other.window_handle,  nullptr);
-            this->opengl_context = std::exchange (other.opengl_context, nullptr);
-        }
+        Window(Window&&) = delete;
+        Window& operator=(Window&&) = delete;
 
     public:
 

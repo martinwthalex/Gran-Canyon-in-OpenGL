@@ -2,6 +2,7 @@
 
 #include "Billboard.hpp"
 #include "Camera.hpp"
+#include "Mesh.hpp"
 #include "Node.hpp"
 #include "Skybox.hpp"
 #include "Terrain.hpp"
@@ -20,10 +21,24 @@ public:
         float terrain_offset_y = 0.f;
     };
 
+    struct MeshInstance : public Mesh
+    {
+        MeshInstance(
+            std::string model_path,
+            std::string object_name,
+            std::string texture_path
+        );
+
+        std::string model;
+        std::string object;
+        std::string texture;
+        float terrain_offset_y = 0.f;
+    };
+
     Scene();
 
     void update(float dt);
-    void build_from_loaded_data();
+    bool build_from_loaded_data();
 
     Node* find_node(const std::string& name);
     const Node* find_node(const std::string& name) const;
@@ -45,6 +60,17 @@ public:
         const glm::vec3& scale
     );
 
+    MeshInstance* add_mesh(
+        const std::string& name,
+        Node& parent,
+        const std::string& model,
+        const std::string& object,
+        const std::string& texture,
+        const glm::vec3& position,
+        const glm::vec3& rotation,
+        const glm::vec3& scale
+    );
+
     bool configure_node(
         Node& node,
         Node& parent,
@@ -54,6 +80,7 @@ public:
     );
 
     void clear_rocks();
+    void clear_meshes();
 
 public:
     Node root;
@@ -64,6 +91,7 @@ public:
     Billboard rock;
     Skybox skybox;
     std::vector<RockInstance*> rocks;
+    std::vector<MeshInstance*> meshes;
 
     // Parametros de la animacion del sol
 
@@ -95,5 +123,4 @@ public:
     std::string sky_ft;
     std::string sky_bk;
 
-    float time = 0.f;
 };

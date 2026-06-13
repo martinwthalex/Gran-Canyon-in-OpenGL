@@ -19,7 +19,7 @@ public:
 
     // Se dibuja el skybox
 
-    void draw(GLuint program) const;
+    void draw() const;
 
     // Devuelve el id de tetura para el cubemap
 

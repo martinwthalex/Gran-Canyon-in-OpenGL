@@ -49,11 +49,6 @@ public:
         return child_ptr;
     }
 
-    void clear_children()
-    {
-        children_.clear();
-    }
-
     bool remove_child(Node* child)
     {
         const auto child_position = std::find_if(

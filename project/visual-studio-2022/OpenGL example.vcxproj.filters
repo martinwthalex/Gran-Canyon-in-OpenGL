@@ -62,9 +62,6 @@
     <ClInclude Include="..\..\code\Window.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\code\Color.hpp">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\code\Color_Buffer.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>

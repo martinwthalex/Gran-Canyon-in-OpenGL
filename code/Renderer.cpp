@@ -33,18 +33,27 @@ Renderer::~Renderer()
         if (texture.second) glDeleteTextures(1, &texture.second);
     }
 
+    for (const auto& texture : mesh_textures_)
+    {
+        if (texture.second) glDeleteTextures(1, &texture.second);
+    }
+
     if (program_) glDeleteProgram(program_);
+    if (mesh_program_) glDeleteProgram(mesh_program_);
     if (veg_program_) glDeleteProgram(veg_program_);
     if (sky_program_) glDeleteProgram(sky_program_);
     if (post_program_) glDeleteProgram(post_program_);
 }
 
-void Renderer::init()
+void Renderer::init(int width, int height)
 {
     glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
     
     const std::string vert = read_text_file("shaders/terrain.vert");
     const std::string frag = read_text_file("shaders/terrain.frag");
+
+    const std::string mesh_vert = read_text_file("shaders/mesh.vert");
+    const std::string mesh_frag = read_text_file("shaders/mesh.frag");
 
     const std::string veg_vert = read_text_file("shaders/vegetation.vert");
     const std::string veg_frag = read_text_file("shaders/vegetation.frag");
@@ -59,6 +68,7 @@ void Renderer::init()
     post_program_ = udit::compile_shaders(pvert, pfrag);
     
     program_ = udit::compile_shaders(vert, frag);
+    mesh_program_ = udit::compile_shaders(mesh_vert, mesh_frag);
     veg_program_ = udit::compile_shaders(veg_vert, veg_frag);
     sky_program_ = udit::compile_shaders(svert, sfrag);
 
@@ -84,6 +94,18 @@ void Renderer::init()
 
     glUniform1i(t_locDiffuse_, 0);
 
+    // Prepara los uniforms de las mallas 3D
+
+    glUseProgram(mesh_program_);
+    m_locModel_ = glGetUniformLocation(mesh_program_, "uModel");
+    m_locView_ = glGetUniformLocation(mesh_program_, "uView");
+    m_locProj_ = glGetUniformLocation(mesh_program_, "uProj");
+    m_locDiffuse_ = glGetUniformLocation(mesh_program_, "uDiffuse");
+    m_locLightDir_ = glGetUniformLocation(mesh_program_, "uLightDir");
+    m_locLightColor_ = glGetUniformLocation(mesh_program_, "uLightColor");
+    m_locCameraPos_ = glGetUniformLocation(mesh_program_, "uCameraPos");
+    glUniform1i(m_locDiffuse_, 0);
+
     // Prepara los uniforms de los elementos transparentes
 
     glUseProgram(veg_program_);
@@ -100,7 +122,7 @@ void Renderer::init()
     p_locGamma_ = glGetUniformLocation(post_program_, "uGamma");
     p_locVig_ = glGetUniformLocation(post_program_, "uVignetteStrength");
     glUniform1i(p_locScene_, 0);    
-    post_.init(1600, 800);
+    post_.init(width, height);
 
 }
 
@@ -144,6 +166,34 @@ void Renderer::render(const Scene& scene, float aspect)
     glUniform3fv(t_locCameraPos_, 1, &camPos[0]);
 
     scene.terrain.draw();
+
+    // Renderiza las mallas opacas antes de los elementos transparentes
+
+    glUseProgram(mesh_program_);
+    glUniformMatrix4fv(m_locView_, 1, GL_FALSE, &view[0][0]);
+    glUniformMatrix4fv(m_locProj_, 1, GL_FALSE, &proj[0][0]);
+    glUniform3fv(m_locLightDir_, 1, &lightDir[0]);
+    glUniform3fv(m_locLightColor_, 1, &lightCol[0]);
+    glUniform3fv(m_locCameraPos_, 1, &camPos[0]);
+
+    GLuint bound_mesh_texture = 0;
+    for (const Scene::MeshInstance* instance : scene.meshes)
+    {
+        const auto texture = mesh_textures_.find(instance->texture);
+        const GLuint texture_id =
+            texture != mesh_textures_.end() ? texture->second : 0;
+
+        if (texture_id != bound_mesh_texture)
+        {
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, texture_id);
+            bound_mesh_texture = texture_id;
+        }
+
+        const glm::mat4 model = instance->get_uniform_matrix();
+        glUniformMatrix4fv(m_locModel_, 1, GL_FALSE, &model[0][0]);
+        instance->draw();
+    }
 
     // Renderiza los elementos transparentes de atras hacia delante
 
@@ -206,7 +256,7 @@ void Renderer::render(const Scene& scene, float aspect)
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_CUBE_MAP, scene.skybox.texture_id());
 
-    scene.skybox.draw(sky_program_);
+    scene.skybox.draw();
 
     glDepthMask(GL_TRUE);
     glDepthFunc(GL_LESS);
@@ -226,12 +276,12 @@ void Renderer::render(const Scene& scene, float aspect)
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, post_.color_texture());
 
-    post_.draw(post_program_);
+    post_.draw();
 
     glEnable(GL_DEPTH_TEST);
 }
 
-void Renderer::load_from_scene(const Scene& scene)
+bool Renderer::load_from_scene(const Scene& scene)
 {
     if (terrain_tex_) glDeleteTextures(1, &terrain_tex_);
 
@@ -240,6 +290,12 @@ void Renderer::load_from_scene(const Scene& scene)
         if (texture.second) glDeleteTextures(1, &texture.second);
     }
     vegetation_textures_.clear();
+
+    for (const auto& texture : mesh_textures_)
+    {
+        if (texture.second) glDeleteTextures(1, &texture.second);
+    }
+    mesh_textures_.clear();
     
     SDL_Log("terrain diffuse path = %s", scene.terrain_diffuse_path.c_str());
     terrain_tex_ = udit::create_texture_2d_rgb(scene.terrain_diffuse_path);
@@ -254,6 +310,24 @@ void Renderer::load_from_scene(const Scene& scene)
         }
     }
 
+    for (const Scene::MeshInstance* instance : scene.meshes)
+    {
+        if (mesh_textures_.find(instance->texture) == mesh_textures_.end())
+        {
+            mesh_textures_[instance->texture] =
+                udit::create_texture_2d_rgb(instance->texture);
+        }
+    }
+
+    bool resources_loaded = terrain_tex_ != 0;
+
+    for (const auto& texture : vegetation_textures_)
+        resources_loaded = resources_loaded && texture.second != 0;
+
+    for (const auto& texture : mesh_textures_)
+        resources_loaded = resources_loaded && texture.second != 0;
+
+    return resources_loaded;
 }
 
 void Renderer::resize(int w, int h)

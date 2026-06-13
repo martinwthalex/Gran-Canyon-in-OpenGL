@@ -88,6 +88,7 @@ namespace udit
         }
 
         scene.clear_rocks();
+        scene.clear_meshes();
 
         std::vector<std::string> tokens;
         unsigned line_number = 0;
@@ -195,6 +196,25 @@ namespace udit
                         read_vec3(tokens, 10)))
                     {
                         return log_scene_error(line_number, "Duplicated rock node");
+                    }
+                }
+                else if (key == "mesh" && tokens.size() == 15)
+                {
+                    Node* parent = scene.find_node(tokens[2]);
+                    if (!parent)
+                        return log_scene_error(line_number, "Unknown mesh parent");
+
+                    if (!scene.add_mesh(
+                        tokens[1],
+                        *parent,
+                        tokens[3],
+                        tokens[4] == "-" ? "" : tokens[4],
+                        tokens[5],
+                        read_vec3(tokens, 6),
+                        read_vec3(tokens, 9),
+                        read_vec3(tokens, 12)))
+                    {
+                        return log_scene_error(line_number, "Duplicated mesh node");
                     }
                 }
                 else if (key == "light_dir" && tokens.size() == 4)

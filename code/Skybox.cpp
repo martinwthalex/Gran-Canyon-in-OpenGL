@@ -57,7 +57,7 @@ bool Skybox::init(const std::string& dir,
     return cubemap_tex_ != 0;
 }
 
-void Skybox::draw(GLuint /*program*/) const
+void Skybox::draw() const
 {
     glBindVertexArray(vao_);
     glDrawArrays(GL_TRIANGLES, 0, 36);
