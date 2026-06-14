@@ -7,7 +7,9 @@
 #include "Skybox.hpp"
 #include "Terrain.hpp"
 
+#include <memory>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 class Scene
@@ -21,7 +23,7 @@ public:
         float terrain_offset_y = 0.f;
     };
 
-    struct MeshInstance : public Mesh
+    struct MeshInstance : public Node
     {
         MeshInstance(
             std::string model_path,
@@ -33,6 +35,7 @@ public:
         std::string object;
         std::string texture;
         float terrain_offset_y = 0.f;
+        Mesh* resource = nullptr;
     };
 
     Scene();
@@ -92,6 +95,7 @@ public:
     Skybox skybox;
     std::vector<RockInstance*> rocks;
     std::vector<MeshInstance*> meshes;
+    std::unordered_map<std::string, std::unique_ptr<Mesh>> mesh_resources;
 
     // Parametros de la animacion del sol
 

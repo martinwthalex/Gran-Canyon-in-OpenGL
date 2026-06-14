@@ -27,7 +27,11 @@ public:
         const std::string& object_name = {}
     );
 
-    void draw() const;
+    void bind() const;
+    void draw_bound() const;
+
+    const glm::vec3& get_bounds_center() const;
+    float get_bounds_radius() const;
 
 private:
     void clear_gpu();
@@ -35,4 +39,6 @@ private:
     GLuint vao_ = 0;
     GLuint vbo_ = 0;
     GLsizei vertex_count_ = 0;
+    glm::vec3 bounds_center_{ 0.f };
+    float bounds_radius_ = 0.f;
 };

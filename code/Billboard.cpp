@@ -42,9 +42,12 @@ void Billboard::create_unit_quad()
     glBindVertexArray(0);
 }
 
-void Billboard::draw() const
+void Billboard::bind() const
 {
     glBindVertexArray(vao_);
+}
+
+void Billboard::draw_bound() const
+{
     glDrawArrays(GL_TRIANGLES, 0, 6);
-    glBindVertexArray(0);
 }

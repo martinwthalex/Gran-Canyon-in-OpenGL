@@ -142,6 +142,7 @@ void Scene::clear_meshes()
     }
 
     meshes.clear();
+    mesh_resources.clear();
 }
 
 void Scene::update(float dt)
@@ -228,15 +229,44 @@ bool Scene::build_from_loaded_data()
             place_on_terrain(*instance, instance->terrain_offset_y);
     }
 
+    mesh_resources.reserve(meshes.size());
     for (MeshInstance* instance : meshes)
     {
-        const bool mesh_loaded =
-            instance->load_from_obj(instance->model, instance->object);
-        meshes_loaded = meshes_loaded && mesh_loaded;
+        const std::string resource_key =
+            instance->model + '\n' + instance->object;
+        auto resource = mesh_resources.find(resource_key);
+
+        if (resource == mesh_resources.end())
+        {
+            auto loaded_mesh = std::make_unique<Mesh>();
+            const bool mesh_loaded =
+                loaded_mesh->load_from_obj(instance->model, instance->object);
+            meshes_loaded = meshes_loaded && mesh_loaded;
+
+            if (mesh_loaded)
+            {
+                resource = mesh_resources.emplace(
+                    resource_key,
+                    std::move(loaded_mesh)
+                ).first;
+            }
+
+            SDL_Log(
+                "Mesh resource %s: %s",
+                instance->model.c_str(),
+                mesh_loaded ? "OK" : "FAILED"
+            );
+        }
+
+        if (resource != mesh_resources.end())
+            instance->resource = resource->second.get();
+
+        const bool instance_loaded = instance->resource != nullptr;
+        meshes_loaded = meshes_loaded && instance_loaded;
         SDL_Log(
             "Mesh build %s: %s",
             instance->get_name().c_str(),
-            mesh_loaded ? "OK" : "FAILED"
+            instance_loaded ? "OK" : "FAILED"
         );
     }
 
@@ -258,6 +288,7 @@ bool Scene::build_from_loaded_data()
     SDL_Log("SKYBOX DIR:    %s", skybox_dir.c_str());
     SDL_Log("ROCKS COUNT:   %zu", rocks.size());
     SDL_Log("MESHES COUNT:  %zu", meshes.size());
+    SDL_Log("MESH RESOURCES: %zu", mesh_resources.size());
 
     const float light_length = glm::length(light_dir);
     if (light_length > 0.f)

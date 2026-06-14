@@ -62,6 +62,8 @@ void Mesh::clear_gpu()
     vbo_ = 0;
     vao_ = 0;
     vertex_count_ = 0;
+    bounds_center_ = glm::vec3(0.f);
+    bounds_radius_ = 0.f;
 }
 
 bool Mesh::load_from_obj(
@@ -210,6 +212,23 @@ bool Mesh::load_from_obj(
         return false;
     }
 
+    glm::vec3 bounds_min = vertices.front().position;
+    glm::vec3 bounds_max = vertices.front().position;
+    for (const Vertex& vertex : vertices)
+    {
+        bounds_min = glm::min(bounds_min, vertex.position);
+        bounds_max = glm::max(bounds_max, vertex.position);
+    }
+
+    bounds_center_ = (bounds_min + bounds_max) * 0.5f;
+    for (const Vertex& vertex : vertices)
+    {
+        bounds_radius_ = glm::max(
+            bounds_radius_,
+            glm::length(vertex.position - bounds_center_)
+        );
+    }
+
     glGenVertexArrays(1, &vao_);
     glGenBuffers(1, &vbo_);
 
@@ -265,9 +284,22 @@ bool Mesh::load_from_obj(
     return true;
 }
 
-void Mesh::draw() const
+void Mesh::bind() const
 {
     glBindVertexArray(vao_);
+}
+
+void Mesh::draw_bound() const
+{
     glDrawArrays(GL_TRIANGLES, 0, vertex_count_);
-    glBindVertexArray(0);
+}
+
+const glm::vec3& Mesh::get_bounds_center() const
+{
+    return bounds_center_;
+}
+
+float Mesh::get_bounds_radius() const
+{
+    return bounds_radius_;
 }

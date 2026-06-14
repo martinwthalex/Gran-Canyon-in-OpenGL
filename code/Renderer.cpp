@@ -4,9 +4,101 @@
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <fstream>
+#include <functional>
 #include <sstream>
 
 #include <glm.hpp>
+
+namespace
+{
+    struct Frustum
+    {
+        glm::vec4 planes[6];
+
+        explicit Frustum(const glm::mat4& view_projection)
+        {
+            const glm::vec4 row_0(
+                view_projection[0][0],
+                view_projection[1][0],
+                view_projection[2][0],
+                view_projection[3][0]
+            );
+            const glm::vec4 row_1(
+                view_projection[0][1],
+                view_projection[1][1],
+                view_projection[2][1],
+                view_projection[3][1]
+            );
+            const glm::vec4 row_2(
+                view_projection[0][2],
+                view_projection[1][2],
+                view_projection[2][2],
+                view_projection[3][2]
+            );
+            const glm::vec4 row_3(
+                view_projection[0][3],
+                view_projection[1][3],
+                view_projection[2][3],
+                view_projection[3][3]
+            );
+
+            planes[0] = row_3 + row_0;
+            planes[1] = row_3 - row_0;
+            planes[2] = row_3 + row_1;
+            planes[3] = row_3 - row_1;
+            planes[4] = row_3 + row_2;
+            planes[5] = row_3 - row_2;
+
+            for (glm::vec4& plane : planes)
+            {
+                const float normal_length =
+                    glm::length(glm::vec3(plane));
+                if (normal_length > 0.f)
+                    plane /= normal_length;
+            }
+        }
+
+        bool contains_sphere(
+            const glm::vec3& center,
+            float radius) const
+        {
+            for (const glm::vec4& plane : planes)
+            {
+                const float distance =
+                    glm::dot(glm::vec3(plane), center) + plane.w;
+                if (distance < -radius)
+                    return false;
+            }
+
+            return true;
+        }
+    };
+
+    float get_max_scale(const glm::mat4& matrix)
+    {
+        return glm::max(
+            glm::length(glm::vec3(matrix[0])),
+            glm::max(
+                glm::length(glm::vec3(matrix[1])),
+                glm::length(glm::vec3(matrix[2]))
+            )
+        );
+    }
+
+    bool sphere_is_visible(
+        const Frustum& frustum,
+        const glm::mat4& model,
+        const glm::vec3& local_center,
+        float local_radius)
+    {
+        const glm::vec3 world_center = glm::vec3(
+            model * glm::vec4(local_center, 1.f)
+        );
+        const float world_radius =
+            local_radius * get_max_scale(model);
+        return frustum.contains_sphere(world_center, world_radius);
+    }
+}
 
 static std::string read_text_file(const std::string& path)
 {
@@ -48,6 +140,9 @@ Renderer::~Renderer()
 void Renderer::init(int width, int height)
 {
     glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
+    glFrontFace(GL_CCW);
+    glCullFace(GL_BACK);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     
     const std::string vert = read_text_file("shaders/terrain.vert");
     const std::string frag = read_text_file("shaders/terrain.frag");
@@ -84,6 +179,8 @@ void Renderer::init(int width, int height)
 
     glUseProgram(program_);
     locModel_ = glGetUniformLocation(program_, "uModel");
+    locNormalMatrix_ =
+        glGetUniformLocation(program_, "uNormalMatrix");
     locView_ = glGetUniformLocation(program_, "uView");
     locProj_ = glGetUniformLocation(program_, "uProj");
     t_locDiffuse_ = glGetUniformLocation(program_, "uDiffuse");
@@ -98,6 +195,8 @@ void Renderer::init(int width, int height)
 
     glUseProgram(mesh_program_);
     m_locModel_ = glGetUniformLocation(mesh_program_, "uModel");
+    m_locNormalMatrix_ =
+        glGetUniformLocation(mesh_program_, "uNormalMatrix");
     m_locView_ = glGetUniformLocation(mesh_program_, "uView");
     m_locProj_ = glGetUniformLocation(mesh_program_, "uProj");
     m_locDiffuse_ = glGetUniformLocation(mesh_program_, "uDiffuse");
@@ -129,41 +228,135 @@ void Renderer::init(int width, int height)
 void Renderer::render(const Scene& scene, float aspect)
 {
     
-    glm::mat4 view = scene.camera.get_view_matrix();
-    glm::mat4 proj = scene.camera.get_proj_matrix(aspect);
+    const glm::mat4 view = scene.camera.get_view_matrix();
+    const glm::mat4 proj = scene.camera.get_proj_matrix(aspect);
+    const Frustum frustum(proj * view);
+    const glm::vec3 camera_position = scene.camera.get_world_position();
+
+    visible_meshes_.clear();
+    for (const Scene::MeshInstance* instance : scene.meshes)
+    {
+        if (!instance->resource)
+            continue;
+
+        const glm::mat4 model = instance->get_uniform_matrix();
+        if (!sphere_is_visible(
+            frustum,
+            model,
+            instance->resource->get_bounds_center(),
+            instance->resource->get_bounds_radius()))
+        {
+            continue;
+        }
+
+        const auto texture = mesh_textures_.find(instance->texture);
+        visible_meshes_.push_back({
+            instance->resource,
+            model,
+            texture != mesh_textures_.end() ? texture->second : 0
+        });
+    }
+
+    std::sort(
+        visible_meshes_.begin(),
+        visible_meshes_.end(),
+        [](const MeshDraw& left, const MeshDraw& right)
+        {
+            if (left.texture != right.texture)
+                return left.texture < right.texture;
+
+            return std::less<const Mesh*>()(
+                left.resource,
+                right.resource
+            );
+        }
+    );
+
+    transparent_rocks_.clear();
+    for (const Scene::RockInstance* instance : scene.rocks)
+    {
+        const glm::mat4 model = instance->get_uniform_matrix();
+        if (!sphere_is_visible(
+            frustum,
+            model,
+            glm::vec3(0.f, 0.5f, 0.f),
+            0.71f))
+        {
+            continue;
+        }
+
+        const auto texture =
+            vegetation_textures_.find(instance->texture);
+        const glm::vec3 offset =
+            glm::vec3(model[3]) - camera_position;
+        transparent_rocks_.push_back({
+            model,
+            texture != vegetation_textures_.end() ?
+                texture->second :
+                0,
+            glm::dot(offset, offset)
+        });
+    }
+
+    std::sort(
+        transparent_rocks_.begin(),
+        transparent_rocks_.end(),
+        [](const TransparentDraw& left, const TransparentDraw& right)
+        {
+            return left.distance_squared > right.distance_squared;
+        }
+    );
 
     // Renderiza la escena en el FBO
 
     post_.begin();
 
     glEnable(GL_DEPTH_TEST);
+    glEnable(GL_CULL_FACE);
     glDepthMask(GL_TRUE);
     glDisable(GL_BLEND);
+    glActiveTexture(GL_TEXTURE0);
 
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    GLuint bound_texture_2d = 0;
+    const auto bind_texture_2d = [&bound_texture_2d](GLuint texture)
+    {
+        if (bound_texture_2d == texture)
+            return;
+
+        glBindTexture(GL_TEXTURE_2D, texture);
+        bound_texture_2d = texture;
+    };
 
     // Renderiza el terreno
 
     glUseProgram(program_);
 
     const glm::mat4 terrain_model = scene.terrain.get_uniform_matrix();
+    const glm::mat3 terrain_normal_matrix =
+        glm::transpose(glm::inverse(glm::mat3(terrain_model)));
 
     glUniformMatrix4fv(locModel_, 1, GL_FALSE, &terrain_model[0][0]);
+    glUniformMatrix3fv(
+        locNormalMatrix_,
+        1,
+        GL_FALSE,
+        &terrain_normal_matrix[0][0]
+    );
     glUniformMatrix4fv(locView_, 1, GL_FALSE, &view[0][0]);
     glUniformMatrix4fv(locProj_, 1, GL_FALSE, &proj[0][0]);
 
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, terrain_tex_);
+    bind_texture_2d(terrain_tex_);
 
     // Carga la iluminacion definida por la escena
 
-    glm::vec3 lightDir = glm::normalize(scene.light_dir);
-    glm::vec3 lightCol = scene.light_color;
-    glm::vec3 camPos = scene.camera.get_world_position();
+    const glm::vec3 lightDir = glm::normalize(scene.light_dir);
+    const glm::vec3 lightCol = scene.light_color;
 
     glUniform3fv(t_locLightDir_, 1, &lightDir[0]);
     glUniform3fv(t_locLightColor_, 1, &lightCol[0]);
-    glUniform3fv(t_locCameraPos_, 1, &camPos[0]);
+    glUniform3fv(t_locCameraPos_, 1, &camera_position[0]);
 
     scene.terrain.draw();
 
@@ -174,31 +367,41 @@ void Renderer::render(const Scene& scene, float aspect)
     glUniformMatrix4fv(m_locProj_, 1, GL_FALSE, &proj[0][0]);
     glUniform3fv(m_locLightDir_, 1, &lightDir[0]);
     glUniform3fv(m_locLightColor_, 1, &lightCol[0]);
-    glUniform3fv(m_locCameraPos_, 1, &camPos[0]);
+    glUniform3fv(m_locCameraPos_, 1, &camera_position[0]);
 
-    GLuint bound_mesh_texture = 0;
-    for (const Scene::MeshInstance* instance : scene.meshes)
+    const Mesh* bound_mesh = nullptr;
+    for (const MeshDraw& draw : visible_meshes_)
     {
-        const auto texture = mesh_textures_.find(instance->texture);
-        const GLuint texture_id =
-            texture != mesh_textures_.end() ? texture->second : 0;
+        bind_texture_2d(draw.texture);
 
-        if (texture_id != bound_mesh_texture)
+        if (draw.resource != bound_mesh)
         {
-            glActiveTexture(GL_TEXTURE0);
-            glBindTexture(GL_TEXTURE_2D, texture_id);
-            bound_mesh_texture = texture_id;
+            draw.resource->bind();
+            bound_mesh = draw.resource;
         }
 
-        const glm::mat4 model = instance->get_uniform_matrix();
-        glUniformMatrix4fv(m_locModel_, 1, GL_FALSE, &model[0][0]);
-        instance->draw();
+        glUniformMatrix4fv(
+            m_locModel_,
+            1,
+            GL_FALSE,
+            &draw.model[0][0]
+        );
+        const glm::mat3 normal_matrix =
+            glm::transpose(glm::inverse(glm::mat3(draw.model)));
+        glUniformMatrix3fv(
+            m_locNormalMatrix_,
+            1,
+            GL_FALSE,
+            &normal_matrix[0][0]
+        );
+        draw.resource->draw_bound();
     }
+    glBindVertexArray(0);
 
     // Renderiza los elementos transparentes de atras hacia delante
 
+    glDisable(GL_CULL_FACE);
     glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(GL_FALSE);
 
     glUseProgram(veg_program_);
@@ -206,40 +409,22 @@ void Renderer::render(const Scene& scene, float aspect)
     glUniformMatrix4fv(v_locView_, 1, GL_FALSE, &view[0][0]);
     glUniformMatrix4fv(v_locProj_, 1, GL_FALSE, &proj[0][0]);
 
-    transparent_rocks_.assign(
-        scene.rocks.begin(),
-        scene.rocks.end()
-    );
+    if (!transparent_rocks_.empty())
+        scene.rock.bind();
 
-    std::sort(
-        transparent_rocks_.begin(),
-        transparent_rocks_.end(),
-        [&camPos](const Scene::RockInstance* left, const Scene::RockInstance* right)
-        {
-            const glm::vec3 left_offset = left->get_world_position() - camPos;
-            const glm::vec3 right_offset = right->get_world_position() - camPos;
-            return glm::dot(left_offset, left_offset) > glm::dot(right_offset, right_offset);
-        }
-    );
-
-    GLuint bound_texture = 0;
-    for (const Scene::RockInstance* instance : transparent_rocks_)
+    for (const TransparentDraw& draw : transparent_rocks_)
     {
-        const auto texture = vegetation_textures_.find(instance->texture);
-        const GLuint texture_id =
-            texture != vegetation_textures_.end() ? texture->second : 0;
+        bind_texture_2d(draw.texture);
 
-        if (texture_id != bound_texture)
-        {
-            glActiveTexture(GL_TEXTURE0);
-            glBindTexture(GL_TEXTURE_2D, texture_id);
-            bound_texture = texture_id;
-        }
-
-        const glm::mat4 model = instance->get_uniform_matrix();
-        glUniformMatrix4fv(v_locModel_, 1, GL_FALSE, &model[0][0]);
-        scene.rock.draw();
+        glUniformMatrix4fv(
+            v_locModel_,
+            1,
+            GL_FALSE,
+            &draw.model[0][0]
+        );
+        scene.rock.draw_bound();
     }
+    glBindVertexArray(0);
 
     glDepthMask(GL_TRUE);
     glDisable(GL_BLEND);
@@ -253,7 +438,6 @@ void Renderer::render(const Scene& scene, float aspect)
     glUniformMatrix4fv(s_locView_, 1, GL_FALSE, &view[0][0]);
     glUniformMatrix4fv(s_locProj_, 1, GL_FALSE, &proj[0][0]);
 
-    glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_CUBE_MAP, scene.skybox.texture_id());
 
     scene.skybox.draw();
@@ -273,8 +457,7 @@ void Renderer::render(const Scene& scene, float aspect)
     glUniform1f(p_locGamma_, 2.2f);
     glUniform1f(p_locVig_, 0.35f);
 
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, post_.color_texture());
+    bind_texture_2d(post_.color_texture());
 
     post_.draw();
 
@@ -283,6 +466,9 @@ void Renderer::render(const Scene& scene, float aspect)
 
 bool Renderer::load_from_scene(const Scene& scene)
 {
+    visible_meshes_.reserve(scene.meshes.size());
+    transparent_rocks_.reserve(scene.rocks.size());
+
     if (terrain_tex_) glDeleteTextures(1, &terrain_tex_);
 
     for (const auto& texture : vegetation_textures_)

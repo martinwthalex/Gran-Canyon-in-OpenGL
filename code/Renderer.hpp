@@ -26,12 +26,26 @@ public:
     bool load_from_scene(const Scene& scene);
 
 private:
+    struct MeshDraw
+    {
+        const Mesh* resource = nullptr;
+        glm::mat4 model{ 1.f };
+        GLuint texture = 0;
+    };
+
+    struct TransparentDraw
+    {
+        glm::mat4 model{ 1.f };
+        GLuint texture = 0;
+        float distance_squared = 0.f;
+    };
 
     
     // TERRENO
     
     GLuint program_ = 0;
     GLint  locModel_ = -1;
+    GLint  locNormalMatrix_ = -1;
     GLint  locView_ = -1;
     GLint  locProj_ = -1;
     GLint  t_locDiffuse_ = -1;
@@ -47,6 +61,7 @@ private:
 
     GLuint mesh_program_ = 0;
     GLint m_locModel_ = -1;
+    GLint m_locNormalMatrix_ = -1;
     GLint m_locView_ = -1;
     GLint m_locProj_ = -1;
     GLint m_locDiffuse_ = -1;
@@ -54,6 +69,7 @@ private:
     GLint m_locLightColor_ = -1;
     GLint m_locCameraPos_ = -1;
     std::unordered_map<std::string, GLuint> mesh_textures_;
+    std::vector<MeshDraw> visible_meshes_;
 
     // Rocas (vegetacion)
 
@@ -63,7 +79,7 @@ private:
     GLint  v_locProj_ = -1;
     GLint  v_locDiffuse_ = -1;
     std::unordered_map<std::string, GLuint> vegetation_textures_;
-    std::vector<const Scene::RockInstance*> transparent_rocks_;
+    std::vector<TransparentDraw> transparent_rocks_;
 
     // SKYBOX
 
