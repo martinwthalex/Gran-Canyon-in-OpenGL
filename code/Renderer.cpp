@@ -1,3 +1,7 @@
+/**
+ * @file Renderer.cpp
+ * @brief Implementa el pipeline de renderizado OpenGL
+ */
 #include "Renderer.hpp"
 #include "opengl-recipes.hpp"
 
@@ -118,18 +122,6 @@ static std::string read_text_file(const std::string& path)
 
 Renderer::~Renderer()
 {
-    if (terrain_tex_) glDeleteTextures(1, &terrain_tex_);
-
-    for (const auto& texture : vegetation_textures_)
-    {
-        if (texture.second) glDeleteTextures(1, &texture.second);
-    }
-
-    for (const auto& texture : mesh_textures_)
-    {
-        if (texture.second) glDeleteTextures(1, &texture.second);
-    }
-
     if (program_) glDeleteProgram(program_);
     if (mesh_program_) glDeleteProgram(mesh_program_);
     if (veg_program_) glDeleteProgram(veg_program_);
@@ -253,11 +245,12 @@ void Renderer::render(const Scene& scene, float aspect)
     const Terrain& terrain = scene.terrain();
     const Billboard& rock_billboard = scene.rock_billboard();
     const Skybox& skybox = scene.skybox();
-    const Scene::MaterialSettings& terrain_material =
+    const Material& terrain_material =
         scene.terrain_material();
-    const Scene::MaterialSettings& mesh_material =
+    const Material& mesh_material =
         scene.mesh_material();
     const Scene::FogSettings& fog = scene.fog_settings();
+    const Light& light = scene.light();
     const glm::mat4 view = camera.get_view_matrix();
     const glm::mat4 proj = camera.get_proj_matrix(aspect);
     const Frustum frustum(proj * view);
@@ -283,7 +276,7 @@ void Renderer::render(const Scene& scene, float aspect)
         visible_meshes_.push_back({
             instance->resource,
             model,
-            texture != mesh_textures_.end() ? texture->second : 0
+            texture != mesh_textures_.end() ? texture->second.id() : 0
         });
     }
 
@@ -322,7 +315,7 @@ void Renderer::render(const Scene& scene, float aspect)
         transparent_rocks_.push_back({
             model,
             texture != vegetation_textures_.end() ?
-                texture->second :
+                texture->second.id() :
                 0,
             glm::dot(offset, offset)
         });
@@ -391,12 +384,12 @@ void Renderer::render(const Scene& scene, float aspect)
     glUniformMatrix4fv(locView_, 1, GL_FALSE, &view[0][0]);
     glUniformMatrix4fv(locProj_, 1, GL_FALSE, &proj[0][0]);
 
-    bind_texture_2d(terrain_tex_);
+    bind_texture_2d(terrain_texture_.id());
 
     // Carga la iluminacion definida por la escena
 
-    const glm::vec3 lightDir = glm::normalize(scene.light_direction());
-    const glm::vec3 lightCol = scene.light_color_value();
+    const glm::vec3 lightDir = glm::normalize(light.direction());
+    const glm::vec3 lightCol = light.color();
 
     glUniform3fv(t_locLightDir_, 1, &lightDir[0]);
     glUniform3fv(t_locLightColor_, 1, &lightCol[0]);
@@ -546,30 +539,21 @@ bool Renderer::load_from_scene(const Scene& scene)
     visible_meshes_.reserve(scene.meshes().size());
     transparent_rocks_.reserve(scene.rocks().size());
 
-    if (terrain_tex_) glDeleteTextures(1, &terrain_tex_);
-
-    for (const auto& texture : vegetation_textures_)
-    {
-        if (texture.second) glDeleteTextures(1, &texture.second);
-    }
+    terrain_texture_.reset();
     vegetation_textures_.clear();
-
-    for (const auto& texture : mesh_textures_)
-    {
-        if (texture.second) glDeleteTextures(1, &texture.second);
-    }
     mesh_textures_.clear();
     
     SDL_Log("terrain diffuse path = %s", terrain_settings.diffuse_path.c_str());
-    terrain_tex_ = udit::create_texture_2d_rgb(terrain_settings.diffuse_path);
-    SDL_Log("terrain_tex_ = %u", terrain_tex_);
+    terrain_texture_.load_rgb(terrain_settings.diffuse_path);
+    SDL_Log("terrain_tex_ = %u", terrain_texture_.id());
 
     for (const Scene::RockInstance* instance : scene.rocks())
     {
         if (vegetation_textures_.find(instance->texture) == vegetation_textures_.end())
         {
-            vegetation_textures_[instance->texture] =
-                udit::create_texture_2d_rgba(instance->texture);
+            Texture texture;
+            texture.load_rgba(instance->texture);
+            vegetation_textures_.emplace(instance->texture, std::move(texture));
         }
     }
 
@@ -577,18 +561,19 @@ bool Renderer::load_from_scene(const Scene& scene)
     {
         if (mesh_textures_.find(instance->texture) == mesh_textures_.end())
         {
-            mesh_textures_[instance->texture] =
-                udit::create_texture_2d_rgb(instance->texture);
+            Texture texture;
+            texture.load_rgb(instance->texture);
+            mesh_textures_.emplace(instance->texture, std::move(texture));
         }
     }
 
-    bool resources_loaded = terrain_tex_ != 0;
+    bool resources_loaded = terrain_texture_.valid();
 
     for (const auto& texture : vegetation_textures_)
-        resources_loaded = resources_loaded && texture.second != 0;
+        resources_loaded = resources_loaded && texture.second.valid();
 
     for (const auto& texture : mesh_textures_)
-        resources_loaded = resources_loaded && texture.second != 0;
+        resources_loaded = resources_loaded && texture.second.valid();
 
     return resources_loaded;
 }

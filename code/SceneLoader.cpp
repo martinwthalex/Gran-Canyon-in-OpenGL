@@ -1,3 +1,7 @@
+/**
+ * @file SceneLoader.cpp
+ * @brief Implementa la carga del archivo de escena
+ */
 #include "SceneLoader.hpp"
 #include "Scene.hpp"
 
@@ -99,11 +103,11 @@ namespace udit
         bool rocks_node_loaded = false;
         Scene::TerrainSettings terrain_settings;
         Scene::SkyboxSettings skybox_settings;
-        Scene::MaterialSettings terrain_material;
-        Scene::MaterialSettings mesh_material = scene.mesh_material();
+        Material terrain_material;
+        Material mesh_material = scene.mesh_material();
         Scene::FogSettings fog_settings = scene.fog_settings();
-        glm::vec3 light_direction = scene.light_direction();
-        glm::vec3 light_color = scene.light_color_value();
+        glm::vec3 light_direction = scene.light().direction();
+        glm::vec3 light_color = scene.light().color();
 
         try
         {
@@ -273,15 +277,12 @@ namespace udit
                 {
                     // Permite ajustar la respuesta de luz desde el archivo scene
 
-                    Scene::MaterialSettings material;
+                    Material material;
                     material.ambient = std::stof(tokens[2]);
                     material.specular_strength = std::stof(tokens[3]);
                     material.shininess = std::stof(tokens[4]);
 
-                    if (
-                        material.ambient < 0.f ||
-                        material.specular_strength < 0.f ||
-                        material.shininess <= 0.f)
+                    if (!material.is_valid())
                     {
                         return log_scene_error(line_number, "Invalid material values");
                     }

@@ -98,6 +98,7 @@
     <ClCompile Include="..\..\code\App.cpp" />
     <ClCompile Include="..\..\code\Billboard.cpp" />
     <ClCompile Include="..\..\code\camera.cpp" />
+    <ClCompile Include="..\..\code\Light.cpp" />
     <ClCompile Include="..\..\code\main.cpp" />
     <ClCompile Include="..\..\code\Mesh.cpp" />
     <ClCompile Include="..\..\code\opengl-recipes.cpp" />
@@ -107,6 +108,7 @@
     <ClCompile Include="..\..\code\SceneLoader.cpp" />
     <ClCompile Include="..\..\code\Skybox.cpp" />
     <ClCompile Include="..\..\code\Terrain.cpp" />
+    <ClCompile Include="..\..\code\Texture.cpp" />
     <ClCompile Include="..\..\code\Window.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -114,6 +116,8 @@
     <ClInclude Include="..\..\code\Billboard.hpp" />
     <ClInclude Include="..\..\code\camera.hpp" />
     <ClInclude Include="..\..\code\Color_Buffer.hpp" />
+    <ClInclude Include="..\..\code\Light.hpp" />
+    <ClInclude Include="..\..\code\Material.hpp" />
     <ClInclude Include="..\..\code\Mesh.hpp" />
     <ClInclude Include="..\..\code\Node.hpp" />
     <ClInclude Include="..\..\code\opengl-recipes.hpp" />
@@ -123,6 +127,7 @@
     <ClInclude Include="..\..\code\SceneLoader.hpp" />
     <ClInclude Include="..\..\code\Skybox.hpp" />
     <ClInclude Include="..\..\code\Terrain.hpp" />
+    <ClInclude Include="..\..\code\Texture.hpp" />
     <ClInclude Include="..\..\code\Window.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

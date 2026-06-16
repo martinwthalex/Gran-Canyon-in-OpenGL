@@ -1,3 +1,7 @@
+/**
+ * @file main.cpp
+ * @brief Punto de entrada de la aplicacion
+ */
 #include "Window.hpp"
 #include "App.hpp"
 #include <cstdlib>

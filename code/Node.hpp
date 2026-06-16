@@ -1,3 +1,7 @@
+/**
+ * @file Node.hpp
+ * @brief Declara el nodo base del grafo de escena
+ */
 #pragma once
 
 #include <glm.hpp>
@@ -10,6 +14,12 @@
 #include <utility>
 #include <vector>
 
+/**
+ * @brief Nodo transformable con jerarquia padre-hijo
+ *
+ * Cada nodo mantiene posicion, rotacion y escala locales. La matriz global se
+ * calcula acumulando las transformaciones de sus padres.
+ */
 class Node
 {
 public:
@@ -35,8 +45,9 @@ public:
         return name_;
     }
 
-    // Crea un nodo hijo y mantiene su propiedad dentro del grafo
-
+    /**
+     * @brief Crea un nodo hijo y mantiene su propiedad dentro del grafo
+     */
     template<typename NodeType = Node, typename... Args>
     NodeType* add_child(Args&&... args)
     {
@@ -49,6 +60,9 @@ public:
         return child_ptr;
     }
 
+    /**
+     * @brief Elimina un hijo directo del nodo
+     */
     bool remove_child(Node* child)
     {
         const auto child_position = std::find_if(
@@ -67,8 +81,9 @@ public:
         return true;
     }
 
-    // Cambia el padre conservando la propiedad unica del nodo
-
+    /**
+     * @brief Cambia el padre conservando la propiedad unica del nodo
+     */
     bool set_parent(Node& new_parent)
     {
         if (parent_ == &new_parent)
@@ -102,8 +117,9 @@ public:
         return true;
     }
 
-    // Devuelve la transformacion local en el orden traslacion rotacion y escala
-
+    /**
+     * @brief Devuelve la transformacion local del nodo
+     */
     glm::mat4 get_local_matrix() const
     {
         glm::mat4 matrix(1.f);
@@ -115,19 +131,26 @@ public:
         return matrix;
     }
 
-    // Devuelve la transformacion global acumulando todos los nodos padre
-
+    /**
+     * @brief Devuelve la transformacion global acumulando los padres
+     */
     glm::mat4 get_uniform_matrix() const
     {
         const glm::mat4 local_matrix = get_local_matrix();
         return parent_ ? parent_->get_uniform_matrix() * local_matrix : local_matrix;
     }
 
+    /**
+     * @brief Devuelve la posicion global del nodo
+     */
     glm::vec3 get_world_position() const
     {
         return glm::vec3(get_uniform_matrix()[3]);
     }
 
+    /**
+     * @brief Ajusta la posicion global conservando la jerarquia
+     */
     void set_world_position(const glm::vec3& world_position)
     {
         if (!parent_)
@@ -152,6 +175,9 @@ public:
         return parent_;
     }
 
+    /**
+     * @brief Busca un nodo por nombre dentro de esta rama
+     */
     Node* find_node(const std::string& name)
     {
         if (name_ == name)

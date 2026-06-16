@@ -1,3 +1,7 @@
+/**
+ * @file Window.hpp
+ * @brief Declara la ventana SDL con contexto OpenGL
+ */
 #pragma once
 
 #include <SDL3/SDL.h>
@@ -6,10 +10,16 @@
 namespace udit
 {
     
+    /**
+     * @brief Gestiona la ventana nativa y el contexto OpenGL asociado
+     */
     class Window
     {
     public:
 
+        /**
+         * @brief Parametros usados para crear el contexto OpenGL
+         */
         struct OpenGL_Context_Settings
         {
             unsigned version_major       = 3;
@@ -27,6 +37,9 @@ namespace udit
 
     public:
 
+        /**
+         * @brief Crea una ventana con titulo std::string
+         */
         Window
         (
             const std::string & title,
@@ -39,6 +52,9 @@ namespace udit
         {
         }
 
+        /**
+         * @brief Crea una ventana y su contexto OpenGL
+         */
         Window
         (
             const char * title, 
@@ -47,6 +63,9 @@ namespace udit
             const OpenGL_Context_Settings & context_details
         );
 
+       /**
+        * @brief Libera el contexto OpenGL y cierra SDL video
+        */
        ~Window();
 
     public:
@@ -60,7 +79,14 @@ namespace udit
 
     public:
 
+        /**
+         * @brief Intercambia los buffers de la ventana
+         */
         void swap_buffers ();
+
+        /**
+         * @brief Devuelve el manejador nativo de SDL
+         */
         SDL_Window* get_native_handle() const { return window_handle; }
     };
 

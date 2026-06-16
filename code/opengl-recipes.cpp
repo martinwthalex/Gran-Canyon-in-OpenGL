@@ -1,3 +1,7 @@
+/**
+ * @file opengl-recipes.cpp
+ * @brief Implementa utilidades de compilacion de shaders
+ */
 #include "opengl-recipes.hpp"
 
 #include <SDL3/SDL.h>

@@ -1,3 +1,7 @@
+/**
+ * @file Skybox.cpp
+ * @brief Implementa la carga y dibujo del skybox
+ */
 #include "Skybox.hpp"
 #include "opengl-recipes.hpp"
 

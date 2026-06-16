@@ -1,3 +1,7 @@
+/**
+ * @file Camera.cpp
+ * @brief Implementa el movimiento y las matrices de camara
+ */
 #include "Camera.hpp"
 
 #include <algorithm>

@@ -1,3 +1,7 @@
+/**
+ * @file Billboard.cpp
+ * @brief Implementa la geometria de billboard
+ */
 #include "Billboard.hpp"
 
 Billboard::~Billboard()

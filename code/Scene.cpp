@@ -1,3 +1,7 @@
+/**
+ * @file Scene.cpp
+ * @brief Implementa la escena y la construccion de sus recursos
+ */
 #include "Scene.hpp"
 
 #include <SDL3/SDL.h>
@@ -91,12 +95,12 @@ const Scene::SkyboxSettings& Scene::skybox_settings() const
     return skybox_settings_;
 }
 
-const Scene::MaterialSettings& Scene::terrain_material() const
+const Material& Scene::terrain_material() const
 {
     return terrain_material_;
 }
 
-const Scene::MaterialSettings& Scene::mesh_material() const
+const Material& Scene::mesh_material() const
 {
     return mesh_material_;
 }
@@ -106,22 +110,16 @@ const Scene::FogSettings& Scene::fog_settings() const
     return fog_settings_;
 }
 
-const glm::vec3& Scene::light_direction() const
+const Light& Scene::light() const
 {
-    return light_dir_;
-}
-
-const glm::vec3& Scene::light_color_value() const
-{
-    return light_color_;
+    return light_;
 }
 
 void Scene::set_light(
     const glm::vec3& direction,
     const glm::vec3& color)
 {
-    light_dir_ = direction;
-    light_color_ = color;
+    light_.set(direction, color);
 }
 
 void Scene::set_terrain_settings(const TerrainSettings& settings)
@@ -134,12 +132,12 @@ void Scene::set_skybox_settings(const SkyboxSettings& settings)
     skybox_settings_ = settings;
 }
 
-void Scene::set_terrain_material(const MaterialSettings& material)
+void Scene::set_terrain_material(const Material& material)
 {
     terrain_material_ = material;
 }
 
-void Scene::set_mesh_material(const MaterialSettings& material)
+void Scene::set_mesh_material(const Material& material)
 {
     mesh_material_ = material;
 }
@@ -265,22 +263,7 @@ void Scene::clear_meshes()
 
 void Scene::update(float dt)
 {
-    sun_time_ += dt;
-
-    const float angle = sun_time_ * sun_speed_;
-    glm::mat4 rotation_matrix(1.f);
-    rotation_matrix = glm::rotate(rotation_matrix, angle, sun_axis_);
-
-    const glm::vec3 rotated_direction =
-        glm::vec3(rotation_matrix * glm::vec4(sun_base_dir_, 0.f));
-    light_dir_ = glm::normalize(rotated_direction);
-
-    const float height = glm::clamp(-light_dir_.y, 0.f, 1.f);
-    const glm::vec3 warm_color(1.f, 0.55f, 0.25f);
-    const glm::vec3 white_color(1.f);
-    const glm::vec3 sun_color = glm::mix(warm_color, white_color, height);
-    const float intensity = 0.15f + 0.85f * height;
-    light_color_ = sun_color * intensity;
+    light_.update(dt);
 
     const glm::vec3 camera_position = camera_.get_world_position();
     for (RockInstance* instance : rocks_)
@@ -407,10 +390,6 @@ bool Scene::build_from_loaded_data()
     SDL_Log("ROCKS COUNT:   %zu", rocks_.size());
     SDL_Log("MESHES COUNT:  %zu", meshes_.size());
     SDL_Log("MESH RESOURCES: %zu", mesh_resources_.size());
-
-    const float light_length = glm::length(light_dir_);
-    if (light_length > 0.f)
-        sun_base_dir_ = light_dir_ / light_length;
 
     return terrain_loaded && meshes_loaded && skybox_loaded;
 }

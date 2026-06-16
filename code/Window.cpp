@@ -1,3 +1,7 @@
+/**
+ * @file Window.cpp
+ * @brief Implementa la gestion de ventana y contexto OpenGL
+ */
 #include <glad/gl.h>
 #include <SDL3/SDL_opengl.h>
 #include "Window.hpp"

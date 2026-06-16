@@ -1,31 +1,43 @@
+/**
+ * @file App.hpp
+ * @brief Declara la aplicacion principal
+ */
 #pragma once
 #include <SDL3/SDL.h>
 #include "Window.hpp"
 #include "Scene.hpp"
 #include "Renderer.hpp"
 
+/**
+ * @brief Coordina ventana, escena, entrada de usuario y renderer
+ */
 class App
 {
 public:
-    
-    // constructor de la clase App que inicializa y carga la escena
-
+    /**
+     * @brief Inicializa la aplicacion y carga la escena principal
+     */
     explicit App(udit::Window& window);
 
-    // funcion que contiene el bucle principal
-    
+    /**
+     * @brief Ejecuta el bucle principal hasta que se solicita la salida
+     */
     void run();
 
 private:
-    
-    // gestiona los eventos del usuario
-
+    /**
+     * @brief Procesa eventos de SDL
+     */
     void handle_event(const SDL_Event& e);
 
-    // gestiona los eventos de teclado para la camara
-    
+    /**
+     * @brief Actualiza camara y escena usando el tiempo transcurrido
+     */
     void update(float dt);
-    
+
+    /**
+     * @brief Renderiza el frame actual
+     */
     void render();
 
 private:

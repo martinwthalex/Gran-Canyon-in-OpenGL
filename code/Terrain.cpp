@@ -1,3 +1,7 @@
+/**
+ * @file Terrain.cpp
+ * @brief Implementa la generacion de la malla de terreno
+ */
 #include "Terrain.hpp"
 #include "opengl-recipes.hpp"
 

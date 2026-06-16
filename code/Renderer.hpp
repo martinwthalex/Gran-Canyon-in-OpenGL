@@ -1,11 +1,22 @@
+/**
+ * @file Renderer.hpp
+ * @brief Declara el renderizador principal de la escena
+ */
 #pragma once
 #include <glad/gl.h>
 #include "Scene.hpp"
 #include "PostProcess.hpp"
+#include "Texture.hpp"
 #include <string>
 #include <unordered_map>
 #include <vector>
 
+/**
+ * @brief Centraliza el pipeline de renderizado OpenGL
+ *
+ * El renderer compila shaders, carga texturas, ordena objetos visibles y dibuja
+ * la escena completa antes de aplicar postproceso.
+ */
 class Renderer
 {
 public:
@@ -15,14 +26,24 @@ public:
     Renderer(const Renderer&) = delete;
     Renderer& operator=(const Renderer&) = delete;
     
-    // Se inicializa lo que se va a renderizar
-    
+    /**
+     * @brief Inicializa shaders, uniforms y recursos dependientes del tamano
+     */
     void init(int width, int height);
+
+    /**
+     * @brief Renderiza una escena completa con el aspect ratio indicado
+     */
     void render(const Scene& scene, float aspect);
+
+    /**
+     * @brief Redimensiona los recursos dependientes de la ventana
+     */
     void resize(int w, int h);
 
-    // Tras obtener el archivo de escena se cargan texturas, heightmaps, skybox,etc
-
+    /**
+     * @brief Carga las texturas declaradas en la escena
+     */
     bool load_from_scene(const Scene& scene);
 
 private:
@@ -56,7 +77,7 @@ private:
     GLint  t_locFogStart_ = -1;
     GLint  t_locFogEnd_ = -1;
     GLint  t_locFogEnabled_ = -1;
-    GLuint terrain_tex_ = 0;
+    Texture terrain_texture_;
 
     // Iluminacion
 
@@ -82,7 +103,7 @@ private:
     GLint m_locFogStart_ = -1;
     GLint m_locFogEnd_ = -1;
     GLint m_locFogEnabled_ = -1;
-    std::unordered_map<std::string, GLuint> mesh_textures_;
+    std::unordered_map<std::string, Texture> mesh_textures_;
     std::vector<MeshDraw> visible_meshes_;
 
     // Rocas (vegetacion)
@@ -97,7 +118,7 @@ private:
     GLint  v_locFogStart_ = -1;
     GLint  v_locFogEnd_ = -1;
     GLint  v_locFogEnabled_ = -1;
-    std::unordered_map<std::string, GLuint> vegetation_textures_;
+    std::unordered_map<std::string, Texture> vegetation_textures_;
     std::vector<TransparentDraw> transparent_rocks_;
 
     // SKYBOX

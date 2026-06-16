@@ -1,3 +1,7 @@
+/**
+ * @file opengl-recipes.hpp
+ * @brief Declara funciones auxiliares para OpenGL e imagenes
+ */
 #pragma once
 
 #include "Color_Buffer.hpp"
@@ -10,10 +14,24 @@
 namespace udit
 {
 
+    /**
+     * @brief Compila y enlaza un programa de vertex y fragment shader
+     */
     GLuint compile_shaders        (const std::string & vertex_shader_code, const std::string & fragment_shader_code);
+
+    /**
+     * @brief Muestra y propaga un error de compilacion de shader
+     */
     void   show_compilation_error (GLuint  shader_id);
+
+    /**
+     * @brief Muestra y propaga un error de enlace de programa
+     */
     void   show_linkage_error     (GLuint program_id);
 
+    /**
+     * @brief Carga una imagen de un canal para heightmaps
+     */
     template< typename COLOR_FORMAT >
     std::unique_ptr< Color_Buffer< COLOR_FORMAT > > load_image (const std::string & image_path)
     {
@@ -57,8 +75,9 @@ namespace udit
         return nullptr;
     }
 
-    // Funcion para cargar texturas en rgb
-
+    /**
+     * @brief Crea una textura 2D RGB con mipmaps
+     */
     inline GLuint create_texture_2d_rgb(const std::string& texture_path)
     {
         int w = 0, h = 0, channels = 0;
@@ -98,8 +117,9 @@ namespace udit
         return tex;
     }
 
-    // Funcion para cargar texturas en rgba
-
+    /**
+     * @brief Crea una textura 2D RGBA con mipmaps
+     */
     inline GLuint create_texture_2d_rgba(const std::string& texture_path)
     {
         int w = 0, h = 0, ch = 0;
@@ -122,8 +142,9 @@ namespace udit
         return tex;
     }
     
-    // Funcion para cargar cubemap con todas sus caras
-
+    /**
+     * @brief Crea una textura cubemap a partir de seis imagenes
+     */
     inline GLuint create_cubemap(
         const std::string& dir,
         const std::string& bk, // 0

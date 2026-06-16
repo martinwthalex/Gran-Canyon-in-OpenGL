@@ -1,7 +1,13 @@
+/**
+ * @file Scene.hpp
+ * @brief Declara el contenedor principal de la escena
+ */
 #pragma once
 
 #include "Billboard.hpp"
 #include "Camera.hpp"
+#include "Light.hpp"
+#include "Material.hpp"
 #include "Mesh.hpp"
 #include "Node.hpp"
 #include "Skybox.hpp"
@@ -12,16 +18,18 @@
 #include <unordered_map>
 #include <vector>
 
+/**
+ * @brief Agrupa los nodos, recursos y parametros globales de la escena
+ *
+ * La escena encapsula sus datos internos y expone solo las consultas necesarias
+ * para carga, actualizacion y renderizado.
+ */
 class Scene
 {
 public:
-    struct MaterialSettings
-    {
-        float ambient = 0.18f;
-        float specular_strength = 0.35f;
-        float shininess = 32.f;
-    };
-
+    /**
+     * @brief Parametros de niebla usados por los shaders visibles
+     */
     struct FogSettings
     {
         bool enabled = false;
@@ -30,6 +38,9 @@ public:
         float end = 180.f;
     };
 
+    /**
+     * @brief Parametros necesarios para construir el terreno
+     */
     struct TerrainSettings
     {
         std::string heightmap_path;
@@ -41,6 +52,9 @@ public:
         float max_height = 35.f;
     };
 
+    /**
+     * @brief Rutas y nombres de archivo del cubemap de la escena
+     */
     struct SkyboxSettings
     {
         std::string dir;
@@ -52,6 +66,9 @@ public:
         std::string back;
     };
 
+    /**
+     * @brief Instancia de billboard colocada sobre el terreno
+     */
     struct RockInstance : public Node
     {
         explicit RockInstance(std::string texture_path);
@@ -60,6 +77,9 @@ public:
         float terrain_offset_y = 0.f;
     };
 
+    /**
+     * @brief Instancia de malla 3D con recurso compartido
+     */
     struct MeshInstance : public Node
     {
         MeshInstance(
@@ -77,7 +97,14 @@ public:
 
     Scene();
 
+    /**
+     * @brief Actualiza luz y billboards dependientes de la camara
+     */
     void update(float dt);
+
+    /**
+     * @brief Construye recursos GPU despues de cargar el archivo de escena
+     */
     bool build_from_loaded_data();
 
     Camera& camera();
@@ -93,11 +120,10 @@ public:
     const std::vector<MeshInstance*>& meshes() const;
     const TerrainSettings& terrain_settings() const;
     const SkyboxSettings& skybox_settings() const;
-    const MaterialSettings& terrain_material() const;
-    const MaterialSettings& mesh_material() const;
+    const Material& terrain_material() const;
+    const Material& mesh_material() const;
     const FogSettings& fog_settings() const;
-    const glm::vec3& light_direction() const;
-    const glm::vec3& light_color_value() const;
+    const Light& light() const;
 
     Node* find_node(const std::string& name);
     const Node* find_node(const std::string& name) const;
@@ -148,8 +174,8 @@ public:
 
     void set_terrain_settings(const TerrainSettings& settings);
     void set_skybox_settings(const SkyboxSettings& settings);
-    void set_terrain_material(const MaterialSettings& material);
-    void set_mesh_material(const MaterialSettings& material);
+    void set_terrain_material(const Material& material);
+    void set_mesh_material(const Material& material);
     void set_fog_settings(const FogSettings& fog);
 
 private:
@@ -164,20 +190,11 @@ private:
     std::vector<MeshInstance*> meshes_;
     std::unordered_map<std::string, std::unique_ptr<Mesh>> mesh_resources_;
 
-    // Parametros de la animacion del sol
-
-    float sun_time_ = 0.f;
-    float sun_speed_ = 0.5f;
-    glm::vec3 sun_axis_ = glm::vec3(0.f, 0.f, 1.f);
-    glm::vec3 sun_base_dir_ = glm::normalize(glm::vec3(-0.3f, -1.f, -0.2f));
-
-    glm::vec3 light_dir_ = glm::vec3(-0.3f, -1.f, -0.2f);
-    glm::vec3 light_color_ = glm::vec3(1.f);
-
+    Light light_;
     TerrainSettings terrain_settings_;
     SkyboxSettings skybox_settings_;
-    MaterialSettings terrain_material_;
-    MaterialSettings mesh_material_{ 0.18f, 0.2f, 16.f };
+    Material terrain_material_;
+    Material mesh_material_{ 0.18f, 0.2f, 16.f };
     FogSettings fog_settings_;
 
 };

@@ -1,3 +1,7 @@
+/**
+ * @file Mesh.cpp
+ * @brief Implementa la carga de OBJ y sus recursos GPU
+ */
 #include "Mesh.hpp"
 
 #include <SDL3/SDL.h>

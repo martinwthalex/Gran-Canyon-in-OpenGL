@@ -1,3 +1,7 @@
+/**
+ * @file App.cpp
+ * @brief Implementa el ciclo principal de la aplicacion
+ */
 #include "App.hpp"
 #include <glad/gl.h>
 #include "SceneLoader.hpp"

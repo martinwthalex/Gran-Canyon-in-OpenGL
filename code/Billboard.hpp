@@ -1,18 +1,34 @@
+/**
+ * @file Billboard.hpp
+ * @brief Declara un quad para elementos transparentes
+ */
 #pragma once
 #include <glad/gl.h>
 
+/**
+ * @brief Geometria compartida para sprites verticales con textura RGBA
+ */
 class Billboard
 {
 public:
-    
-    // Destructor 
-
+    /**
+     * @brief Libera los buffers GPU del billboard
+     */
     ~Billboard();
 
-    //Crea 2 triangulos usando Uv para mostrar rocas
-
+    /**
+     * @brief Crea un quad vertical de una unidad
+     */
     void create_unit_quad();
+
+    /**
+     * @brief Enlaza el VAO del billboard
+     */
     void bind() const;
+
+    /**
+     * @brief Dibuja el billboard asumiendo que su VAO esta enlazado
+     */
     void draw_bound() const;
 
 private:

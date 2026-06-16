@@ -1,3 +1,7 @@
+/**
+ * @file PostProcess.cpp
+ * @brief Implementa el framebuffer y quad de postproceso
+ */
 #include "PostProcess.hpp"
 #include <SDL3/SDL.h>
 #include <stdexcept>
