@@ -103,20 +103,3 @@ documents/
 libraries/
 project/visual-studio-2022/
 ```
-
-La sintaxis del archivo de escena se documenta en
-[`documents/scene-format.md`](documents/scene-format.md). Las optimizaciones se
-detallan en
-[`documents/opengl-optimizations.md`](documents/opengl-optimizations.md).
-
-## Documentacion adicional
-
-- [Correspondencia con el enunciado](documents/evaluation-mapping.md)
-- [Atribuciones de recursos](documents/asset-credits.md)
-- [Checklist de entrega](documents/delivery-checklist.md)
-
-## Estado de compilacion
-
-El proyecto se ha comprobado en Visual Studio 2022 en las configuraciones
-`Debug | x64` y `Release | x64`, ambas con nivel de avisos `/W4`.
-
