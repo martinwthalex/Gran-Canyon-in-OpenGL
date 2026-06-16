@@ -8,11 +8,14 @@ uniform mat4 uView;
 uniform mat4 uProj;
 
 out vec2 vUV;
+out vec3 vWorldPos;
 
 void main()
 {
+    vec4 world = uModel * vec4(aPos, 1.0);
     vUV = aUV;
-    gl_Position = uProj * uView * uModel * vec4(aPos, 1.0);
+    vWorldPos = world.xyz;
+    gl_Position = uProj * uView * world;
 }
 
 

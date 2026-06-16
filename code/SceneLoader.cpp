@@ -50,22 +50,24 @@ static bool has_required_scene_data(
     bool camera_node_loaded,
     bool terrain_node_loaded)
 {
+    const Scene::TerrainSettings& terrain = scene.terrain_settings();
     const bool terrain_data =
-        !scene.terrain_heightmap_path.empty() &&
-        !scene.terrain_diffuse_path.empty() &&
-        scene.terrain_grid_w >= 2 &&
-        scene.terrain_grid_h >= 2 &&
-        scene.terrain_size_x > 0.f &&
-        scene.terrain_size_z > 0.f;
+        !terrain.heightmap_path.empty() &&
+        !terrain.diffuse_path.empty() &&
+        terrain.grid_w >= 2 &&
+        terrain.grid_h >= 2 &&
+        terrain.size_x > 0.f &&
+        terrain.size_z > 0.f;
 
+    const Scene::SkyboxSettings& skybox = scene.skybox_settings();
     const bool skybox_data =
-        !scene.skybox_dir.empty() &&
-        !scene.sky_rt.empty() &&
-        !scene.sky_lf.empty() &&
-        !scene.sky_up.empty() &&
-        !scene.sky_dn.empty() &&
-        !scene.sky_ft.empty() &&
-        !scene.sky_bk.empty();
+        !skybox.dir.empty() &&
+        !skybox.right.empty() &&
+        !skybox.left.empty() &&
+        !skybox.top.empty() &&
+        !skybox.bottom.empty() &&
+        !skybox.front.empty() &&
+        !skybox.back.empty();
 
     return camera_node_loaded && terrain_node_loaded && terrain_data && skybox_data;
 }
@@ -95,6 +97,13 @@ namespace udit
         bool camera_node_loaded = false;
         bool terrain_node_loaded = false;
         bool rocks_node_loaded = false;
+        Scene::TerrainSettings terrain_settings;
+        Scene::SkyboxSettings skybox_settings;
+        Scene::MaterialSettings terrain_material;
+        Scene::MaterialSettings mesh_material = scene.mesh_material();
+        Scene::FogSettings fog_settings = scene.fog_settings();
+        glm::vec3 light_direction = scene.light_direction();
+        glm::vec3 light_color = scene.light_color_value();
 
         try
         {
@@ -116,7 +125,7 @@ namespace udit
                     Node* existing_node = scene.find_node(name);
                     if (existing_node)
                     {
-                        if (existing_node != &scene.rocks_root || rocks_node_loaded)
+                        if (existing_node != &scene.rocks_root() || rocks_node_loaded)
                             return log_scene_error(line_number, "Duplicated node name");
 
                         if (!scene.configure_node(
@@ -138,7 +147,7 @@ namespace udit
                 }
                 else if (key == "camera" && tokens.size() == 8)
                 {
-                    if (tokens[1] != scene.camera.get_name() || camera_node_loaded)
+                    if (tokens[1] != scene.camera().get_name() || camera_node_loaded)
                         return log_scene_error(line_number, "Invalid camera node");
 
                     Node* parent = scene.find_node(tokens[2]);
@@ -147,7 +156,7 @@ namespace udit
 
                     const glm::vec3 position = read_vec3(tokens, 3);
                     if (!scene.configure_node(
-                        scene.camera,
+                        scene.camera(),
                         *parent,
                         position,
                         glm::vec3(0.f),
@@ -156,13 +165,13 @@ namespace udit
                         return log_scene_error(line_number, "Invalid camera hierarchy");
                     }
 
-                    scene.camera.set_yaw(std::stof(tokens[6]));
-                    scene.camera.set_pitch(std::stof(tokens[7]));
+                    scene.camera().set_yaw(std::stof(tokens[6]));
+                    scene.camera().set_pitch(std::stof(tokens[7]));
                     camera_node_loaded = true;
                 }
                 else if (key == "terrain" && tokens.size() == 12)
                 {
-                    if (tokens[1] != scene.terrain.get_name() || terrain_node_loaded)
+                    if (tokens[1] != scene.terrain().get_name() || terrain_node_loaded)
                         return log_scene_error(line_number, "Invalid terrain node");
 
                     Node* parent = scene.find_node(tokens[2]);
@@ -170,7 +179,7 @@ namespace udit
                         return log_scene_error(line_number, "Unknown terrain parent");
 
                     if (!scene.configure_node(
-                        scene.terrain,
+                        scene.terrain(),
                         *parent,
                         read_vec3(tokens, 3),
                         read_vec3(tokens, 6),
@@ -219,46 +228,82 @@ namespace udit
                 }
                 else if (key == "light_dir" && tokens.size() == 4)
                 {
-                    scene.light_dir = read_vec3(tokens, 1);
+                    light_direction = read_vec3(tokens, 1);
                 }
                 else if (key == "light_color" && tokens.size() == 4)
                 {
-                    scene.light_color = read_vec3(tokens, 1);
+                    light_color = read_vec3(tokens, 1);
                 }
                 else if (key == "terrain_heightmap" && tokens.size() == 2)
                 {
-                    scene.terrain_heightmap_path = tokens[1];
+                    terrain_settings.heightmap_path = tokens[1];
                 }
                 else if (key == "terrain_diffuse" && tokens.size() == 2)
                 {
-                    scene.terrain_diffuse_path = tokens[1];
+                    terrain_settings.diffuse_path = tokens[1];
                 }
                 else if (key == "terrain_grid" && tokens.size() == 3)
                 {
-                    scene.terrain_grid_w = (unsigned)std::stoul(tokens[1]);
-                    scene.terrain_grid_h = (unsigned)std::stoul(tokens[2]);
+                    terrain_settings.grid_w = (unsigned)std::stoul(tokens[1]);
+                    terrain_settings.grid_h = (unsigned)std::stoul(tokens[2]);
                 }
                 else if (key == "terrain_size" && tokens.size() == 3)
                 {
-                    scene.terrain_size_x = std::stof(tokens[1]);
-                    scene.terrain_size_z = std::stof(tokens[2]);
+                    terrain_settings.size_x = std::stof(tokens[1]);
+                    terrain_settings.size_z = std::stof(tokens[2]);
                 }
                 else if (key == "terrain_max_height" && tokens.size() == 2)
                 {
-                    scene.terrain_max_height = std::stof(tokens[1]);
+                    terrain_settings.max_height = std::stof(tokens[1]);
                 }
                 else if (key == "skybox_dir" && tokens.size() == 2)
                 {
-                    scene.skybox_dir = tokens[1];
+                    skybox_settings.dir = tokens[1];
                 }
                 else if (key == "skybox_faces" && tokens.size() == 7)
                 {
-                    scene.sky_rt = tokens[1];
-                    scene.sky_lf = tokens[2];
-                    scene.sky_up = tokens[3];
-                    scene.sky_dn = tokens[4];
-                    scene.sky_ft = tokens[5];
-                    scene.sky_bk = tokens[6];
+                    skybox_settings.right = tokens[1];
+                    skybox_settings.left = tokens[2];
+                    skybox_settings.top = tokens[3];
+                    skybox_settings.bottom = tokens[4];
+                    skybox_settings.front = tokens[5];
+                    skybox_settings.back = tokens[6];
+                }
+                else if (key == "material" && tokens.size() == 5)
+                {
+                    // Permite ajustar la respuesta de luz desde el archivo scene
+
+                    Scene::MaterialSettings material;
+                    material.ambient = std::stof(tokens[2]);
+                    material.specular_strength = std::stof(tokens[3]);
+                    material.shininess = std::stof(tokens[4]);
+
+                    if (
+                        material.ambient < 0.f ||
+                        material.specular_strength < 0.f ||
+                        material.shininess <= 0.f)
+                    {
+                        return log_scene_error(line_number, "Invalid material values");
+                    }
+
+                    if (tokens[1] == "terrain")
+                        terrain_material = material;
+                    else if (tokens[1] == "mesh")
+                        mesh_material = material;
+                    else
+                        return log_scene_error(line_number, "Unknown material target");
+                }
+                else if (key == "fog" && tokens.size() == 7)
+                {
+                    // Define una niebla atmosferica simple para objetos visibles
+
+                    fog_settings.enabled = std::stoi(tokens[1]) != 0;
+                    fog_settings.color = read_vec3(tokens, 2);
+                    fog_settings.start = std::stof(tokens[5]);
+                    fog_settings.end = std::stof(tokens[6]);
+
+                    if (fog_settings.end <= fog_settings.start)
+                        return log_scene_error(line_number, "Invalid fog range");
                 }
                 else
                 {
@@ -270,6 +315,13 @@ namespace udit
         {
             return log_scene_error(line_number, error.what());
         }
+
+        scene.set_light(light_direction, light_color);
+        scene.set_terrain_settings(terrain_settings);
+        scene.set_skybox_settings(skybox_settings);
+        scene.set_terrain_material(terrain_material);
+        scene.set_mesh_material(mesh_material);
+        scene.set_fog_settings(fog_settings);
 
         if (!has_required_scene_data(
             scene,

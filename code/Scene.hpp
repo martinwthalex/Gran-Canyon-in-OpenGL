@@ -15,6 +15,43 @@
 class Scene
 {
 public:
+    struct MaterialSettings
+    {
+        float ambient = 0.18f;
+        float specular_strength = 0.35f;
+        float shininess = 32.f;
+    };
+
+    struct FogSettings
+    {
+        bool enabled = false;
+        glm::vec3 color{ 0.72f, 0.68f, 0.58f };
+        float start = 45.f;
+        float end = 180.f;
+    };
+
+    struct TerrainSettings
+    {
+        std::string heightmap_path;
+        std::string diffuse_path;
+        unsigned grid_w = 256;
+        unsigned grid_h = 256;
+        float size_x = 200.f;
+        float size_z = 200.f;
+        float max_height = 35.f;
+    };
+
+    struct SkyboxSettings
+    {
+        std::string dir;
+        std::string right;
+        std::string left;
+        std::string top;
+        std::string bottom;
+        std::string front;
+        std::string back;
+    };
+
     struct RockInstance : public Node
     {
         explicit RockInstance(std::string texture_path);
@@ -42,6 +79,25 @@ public:
 
     void update(float dt);
     bool build_from_loaded_data();
+
+    Camera& camera();
+    const Camera& camera() const;
+    Terrain& terrain();
+    const Terrain& terrain() const;
+    Node& rocks_root();
+    Billboard& rock_billboard();
+    const Billboard& rock_billboard() const;
+    const Skybox& skybox() const;
+
+    const std::vector<RockInstance*>& rocks() const;
+    const std::vector<MeshInstance*>& meshes() const;
+    const TerrainSettings& terrain_settings() const;
+    const SkyboxSettings& skybox_settings() const;
+    const MaterialSettings& terrain_material() const;
+    const MaterialSettings& mesh_material() const;
+    const FogSettings& fog_settings() const;
+    const glm::vec3& light_direction() const;
+    const glm::vec3& light_color_value() const;
 
     Node* find_node(const std::string& name);
     const Node* find_node(const std::string& name) const;
@@ -85,46 +141,43 @@ public:
     void clear_rocks();
     void clear_meshes();
 
-public:
-    Node root;
-    Camera& camera;
-    Terrain& terrain;
-    Node& rocks_root;
+    void set_light(
+        const glm::vec3& direction,
+        const glm::vec3& color
+    );
 
-    Billboard rock;
-    Skybox skybox;
-    std::vector<RockInstance*> rocks;
-    std::vector<MeshInstance*> meshes;
-    std::unordered_map<std::string, std::unique_ptr<Mesh>> mesh_resources;
+    void set_terrain_settings(const TerrainSettings& settings);
+    void set_skybox_settings(const SkyboxSettings& settings);
+    void set_terrain_material(const MaterialSettings& material);
+    void set_mesh_material(const MaterialSettings& material);
+    void set_fog_settings(const FogSettings& fog);
+
+private:
+    Node root_;
+    Camera& camera_;
+    Terrain& terrain_;
+    Node& rocks_root_;
+
+    Billboard rock_;
+    Skybox skybox_;
+    std::vector<RockInstance*> rocks_;
+    std::vector<MeshInstance*> meshes_;
+    std::unordered_map<std::string, std::unique_ptr<Mesh>> mesh_resources_;
 
     // Parametros de la animacion del sol
 
-    float sun_time = 0.f;
-    float sun_speed = 0.5f;
-    glm::vec3 sun_axis = glm::vec3(0.f, 0.f, 1.f);
-    glm::vec3 sun_base_dir = glm::normalize(glm::vec3(-0.3f, -1.f, -0.2f));
+    float sun_time_ = 0.f;
+    float sun_speed_ = 0.5f;
+    glm::vec3 sun_axis_ = glm::vec3(0.f, 0.f, 1.f);
+    glm::vec3 sun_base_dir_ = glm::normalize(glm::vec3(-0.3f, -1.f, -0.2f));
 
-    glm::vec3 light_dir = glm::vec3(-0.3f, -1.f, -0.2f);
-    glm::vec3 light_color = glm::vec3(1.f);
+    glm::vec3 light_dir_ = glm::vec3(-0.3f, -1.f, -0.2f);
+    glm::vec3 light_color_ = glm::vec3(1.f);
 
-    // Parametros del terreno cargados desde el archivo de escena
-
-    std::string terrain_heightmap_path;
-    std::string terrain_diffuse_path;
-    unsigned terrain_grid_w = 256;
-    unsigned terrain_grid_h = 256;
-    float terrain_size_x = 200.f;
-    float terrain_size_z = 200.f;
-    float terrain_max_height = 35.f;
-
-    // Parametros del skybox cargados desde el archivo de escena
-
-    std::string skybox_dir;
-    std::string sky_rt;
-    std::string sky_lf;
-    std::string sky_up;
-    std::string sky_dn;
-    std::string sky_ft;
-    std::string sky_bk;
+    TerrainSettings terrain_settings_;
+    SkyboxSettings skybox_settings_;
+    MaterialSettings terrain_material_;
+    MaterialSettings mesh_material_{ 0.18f, 0.2f, 16.f };
+    FogSettings fog_settings_;
 
 };

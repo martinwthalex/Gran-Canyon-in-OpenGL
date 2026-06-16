@@ -19,6 +19,12 @@ terrain terrain environment 0 0 0 0 0 0 1 1 1
 light_dir -0.3 -1.0 -0.2
 light_color 1 1 1
 
+# Material and fog
+
+material terrain 0.18 0.35 32
+material mesh 0.18 0.20 16
+fog 1 0.72 0.68 0.58 45 180
+
 # Terrain resources
 
 terrain_heightmap assets/heightmaps/heightmap.png

@@ -22,6 +22,20 @@ uniform vec3 uCameraPos;
 uniform float uAmbient = 0.18;
 uniform float uSpecularStrength = 0.35;
 uniform float uShininess = 32.0;
+uniform vec3 uFogColor = vec3(0.72, 0.68, 0.58);
+uniform float uFogStart = 45.0;
+uniform float uFogEnd = 180.0;
+uniform bool uFogEnabled = false;
+
+vec3 apply_fog(vec3 color)
+{
+    if (!uFogEnabled)
+        return color;
+
+    float distance_to_camera = length(uCameraPos - vWorldPos);
+    float fog_amount = smoothstep(uFogStart, uFogEnd, distance_to_camera);
+    return mix(color, uFogColor, fog_amount);
+}
 
 void main()
 {
@@ -41,6 +55,6 @@ void main()
     vec3 specular =
         uSpecularStrength * spec * uLightColor * step(0.0001, ndl);
 
-    vec3 color = ambient + diffuse + specular;
+    vec3 color = apply_fog(ambient + diffuse + specular);
     FragColor = vec4(color, 1.0);
 }
