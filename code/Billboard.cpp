@@ -1,3 +1,7 @@
+/**
+ * @file Billboard.cpp
+ * @brief Implementa la geometria de billboard
+ */
 #include "Billboard.hpp"
 
 Billboard::~Billboard()
@@ -8,8 +12,12 @@ Billboard::~Billboard()
 
 void Billboard::create_unit_quad()
 {
+    if (vbo_) glDeleteBuffers(1, &vbo_);
+    if (vao_) glDeleteVertexArrays(1, &vao_);
+    vbo_ = 0;
+    vao_ = 0;
     
-    // Se dibuja un quad vertical centrado en origen 1x1 de tamaño
+    // Dibuja un quad vertical de una unidad centrado en el origen
 
     const float v[] = {
         // pos              // uv
@@ -38,9 +46,12 @@ void Billboard::create_unit_quad()
     glBindVertexArray(0);
 }
 
-void Billboard::draw() const
+void Billboard::bind() const
 {
     glBindVertexArray(vao_);
+}
+
+void Billboard::draw_bound() const
+{
     glDrawArrays(GL_TRIANGLES, 0, 6);
-    glBindVertexArray(0);
 }

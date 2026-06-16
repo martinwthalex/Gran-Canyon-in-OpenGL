@@ -1,28 +1,48 @@
+/**
+ * @file Camera.hpp
+ * @brief Declara la camara navegable de la escena
+ */
 #pragma once
-#include <glm.hpp>
 
-class Camera
+#include "Node.hpp"
+
+/**
+ * @brief Camara libre basada en posicion, yaw y pitch
+ */
+class Camera : public Node
 {
 public:
-    glm::vec3 position{ 0.f, 40.f, 80.f };  // vector posicion de la camara
-
-    float yaw = -90.f;                      // camara mirando hacia -Z
-    float pitch = -30.f;
+    Camera();
 
     float fov = 60.f;
+    float move_speed = 10.f;
+    float mouse_sens = 0.12f;
 
-    float move_speed = 10.f;                // medida en unidades por segundo
-    float mouse_sens = 0.12f;               //   medida en grados por pixel
-
-public:
-    
-    // Obtiene las matrices
-    
+    /**
+     * @brief Calcula la matriz de vista desde la transformacion global
+     */
     glm::mat4 get_view_matrix() const;
+
+    /**
+     * @brief Calcula la matriz de proyeccion en perspectiva
+     */
     glm::mat4 get_proj_matrix(float aspect) const;
 
-    // Procesan los eventos de teclado y raton
+    float get_yaw() const;
+    float get_pitch() const;
+    void set_yaw(float yaw);
+    void set_pitch(float pitch);
 
+    /**
+     * @brief Procesa el desplazamiento de teclado de la camara
+     */
     void process_keyboard(bool w, bool a, bool s, bool d, bool up, bool down, float dt);
+
+    /**
+     * @brief Procesa la rotacion de raton de la camara
+     */
     void process_mouse(float dx, float dy);
+
+private:
+    glm::vec3 get_forward() const;
 };

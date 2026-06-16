@@ -1,91 +1,395 @@
+/**
+ * @file Scene.cpp
+ * @brief Implementa la escena y la construccion de sus recursos
+ */
 #include "Scene.hpp"
+
 #include <SDL3/SDL.h>
-#include <gtc/matrix_transform.hpp>         // translate, rotate, scale, perspective
+#include <gtc/matrix_transform.hpp>
+#include <cmath>
+#include <utility>
+
+Scene::RockInstance::RockInstance(std::string texture_path)
+    : texture(std::move(texture_path))
+{
+}
+
+Scene::MeshInstance::MeshInstance(
+    std::string model_path,
+    std::string object_name,
+    std::string texture_path)
+    : model(std::move(model_path)),
+      object(std::move(object_name)),
+      texture(std::move(texture_path))
+{
+}
 
 Scene::Scene()
+    : camera_(*root_.add_child<Camera>()),
+      terrain_(*root_.add_child<Terrain>()),
+      rocks_root_(*root_.add_child<Node>())
 {
+    root_.set_name("root");
+    camera_.set_name("camera");
+    terrain_.set_name("terrain");
+    rocks_root_.set_name("rocks");
+}
 
-    terrain.build_from_heightmap(
-        "assets/heightmaps/heightmap.png",
-        256, 256,     // grid resolution
-        200.f, 200.f, // tamaño
-        30.f          // altura maxima
-    );
+Camera& Scene::camera()
+{
+    return camera_;
+}
 
-    skybox.init("assets/skybox", "rt.jpg", "lf.jpg", "up.jpg", "dn.jpg", "ft.jpg", "bk.jpg");
+const Camera& Scene::camera() const
+{
+    return camera_;
+}
 
-    rock.create_unit_quad();
+Terrain& Scene::terrain()
+{
+    return terrain_;
+}
 
+const Terrain& Scene::terrain() const
+{
+    return terrain_;
+}
+
+Node& Scene::rocks_root()
+{
+    return rocks_root_;
+}
+
+Billboard& Scene::rock_billboard()
+{
+    return rock_;
+}
+
+const Billboard& Scene::rock_billboard() const
+{
+    return rock_;
+}
+
+const Skybox& Scene::skybox() const
+{
+    return skybox_;
+}
+
+const std::vector<Scene::RockInstance*>& Scene::rocks() const
+{
+    return rocks_;
+}
+
+const std::vector<Scene::MeshInstance*>& Scene::meshes() const
+{
+    return meshes_;
+}
+
+const Scene::TerrainSettings& Scene::terrain_settings() const
+{
+    return terrain_settings_;
+}
+
+const Scene::SkyboxSettings& Scene::skybox_settings() const
+{
+    return skybox_settings_;
+}
+
+const Material& Scene::terrain_material() const
+{
+    return terrain_material_;
+}
+
+const Material& Scene::mesh_material() const
+{
+    return mesh_material_;
+}
+
+const Scene::FogSettings& Scene::fog_settings() const
+{
+    return fog_settings_;
+}
+
+const Light& Scene::light() const
+{
+    return light_;
+}
+
+void Scene::set_light(
+    const glm::vec3& direction,
+    const glm::vec3& color)
+{
+    light_.set(direction, color);
+}
+
+void Scene::set_terrain_settings(const TerrainSettings& settings)
+{
+    terrain_settings_ = settings;
+}
+
+void Scene::set_skybox_settings(const SkyboxSettings& settings)
+{
+    skybox_settings_ = settings;
+}
+
+void Scene::set_terrain_material(const Material& material)
+{
+    terrain_material_ = material;
+}
+
+void Scene::set_mesh_material(const Material& material)
+{
+    mesh_material_ = material;
+}
+
+void Scene::set_fog_settings(const FogSettings& fog)
+{
+    fog_settings_ = fog;
+}
+
+Node* Scene::find_node(const std::string& name)
+{
+    return root_.find_node(name);
+}
+
+const Node* Scene::find_node(const std::string& name) const
+{
+    return root_.find_node(name);
+}
+
+bool Scene::configure_node(
+    Node& node,
+    Node& parent,
+    const glm::vec3& node_position,
+    const glm::vec3& node_rotation,
+    const glm::vec3& node_scale)
+{
+    if (&node != &root_ && !node.set_parent(parent))
+        return false;
+
+    node.position = node_position;
+    node.rotation = node_rotation;
+    node.scale = node_scale;
+    return true;
+}
+
+Node* Scene::add_group(
+    const std::string& name,
+    Node& parent,
+    const glm::vec3& node_position,
+    const glm::vec3& node_rotation,
+    const glm::vec3& node_scale)
+{
+    if (find_node(name))
+        return nullptr;
+
+    Node* group = parent.add_child<Node>();
+    group->set_name(name);
+    group->position = node_position;
+    group->rotation = node_rotation;
+    group->scale = node_scale;
+    return group;
+}
+
+Scene::RockInstance* Scene::add_rock(
+    const std::string& name,
+    Node& parent,
+    const std::string& texture,
+    const glm::vec3& rock_position,
+    const glm::vec3& rock_rotation,
+    const glm::vec3& rock_scale)
+{
+    if (find_node(name))
+        return nullptr;
+
+    RockInstance* instance = parent.add_child<RockInstance>(texture);
+    instance->set_name(name);
+    instance->position = rock_position;
+    instance->rotation = rock_rotation;
+    instance->scale = rock_scale;
+    instance->terrain_offset_y = rock_position.y;
+    rocks_.push_back(instance);
+    return instance;
+}
+
+Scene::MeshInstance* Scene::add_mesh(
+    const std::string& name,
+    Node& parent,
+    const std::string& model,
+    const std::string& object,
+    const std::string& texture,
+    const glm::vec3& mesh_position,
+    const glm::vec3& mesh_rotation,
+    const glm::vec3& mesh_scale)
+{
+    if (find_node(name))
+        return nullptr;
+
+    MeshInstance* instance =
+        parent.add_child<MeshInstance>(model, object, texture);
+    instance->set_name(name);
+    instance->position = mesh_position;
+    instance->rotation = mesh_rotation;
+    instance->scale = mesh_scale;
+    instance->terrain_offset_y = mesh_position.y;
+    meshes_.push_back(instance);
+    return instance;
+}
+
+void Scene::clear_rocks()
+{
+    for (RockInstance* instance : rocks_)
+    {
+        Node* parent = instance->get_parent();
+        if (parent)
+            parent->remove_child(instance);
+    }
+
+    rocks_.clear();
+}
+
+void Scene::clear_meshes()
+{
+    for (MeshInstance* instance : meshes_)
+    {
+        Node* parent = instance->get_parent();
+        if (parent)
+            parent->remove_child(instance);
+    }
+
+    meshes_.clear();
+    mesh_resources_.clear();
 }
 
 void Scene::update(float dt)
 {
-    time += dt;
-    
-    // animaciones automáticas del paisaje
+    light_.update(dt);
 
-    // ANIMACION DEL SOL Y LA LUZ, COMO SE VA OSCURECIENDO Y ACLARANDO EL MAPA
+    const glm::vec3 camera_position = camera_.get_world_position();
+    for (RockInstance* instance : rocks_)
+    {
+        glm::vec3 camera_in_parent = camera_position;
+        const Node* parent = instance->get_parent();
+        if (parent)
+        {
+            camera_in_parent = glm::vec3(
+                glm::inverse(parent->get_uniform_matrix()) *
+                glm::vec4(camera_position, 1.f)
+            );
+        }
 
-    sun_time += dt;
-
-    float angle = sun_time * sun_speed;
-
-    glm::mat4 R(1.f);
-    R = glm::rotate(R, angle, sun_axis);
-
-    // Aplicar rotación
-
-    glm::vec3 d = glm::vec3(R * glm::vec4(sun_base_dir, 0.0f));
-    light_dir = glm::normalize(d);
-
-    // Altura del sol
-
-    float height = glm::clamp(-light_dir.y, 0.0f, 1.0f);
-
-    // Colores
-
-    glm::vec3 warm = glm::vec3(1.0f, 0.55f, 0.25f);
-    glm::vec3 white = glm::vec3(1.0f);
-
-    glm::vec3 sun_col = glm::mix(warm, white, height);
-
-    // Intensidad
-
-    float intensity = 0.15f + 0.85f * height;
-    light_color = sun_col * intensity;
+        const glm::vec3 direction = camera_in_parent - instance->position;
+        instance->rotation.y = glm::degrees(std::atan2(direction.x, direction.z));
+    }
 }
 
-void Scene::build_from_loaded_data()
+bool Scene::build_from_loaded_data()
 {
-    // Terreno
+    // Construye los recursos graficos despues de cargar todos los datos
 
-    bool ok = terrain.build_from_heightmap(
-        terrain_heightmap_path,
-        terrain_grid_w, terrain_grid_h,
-        terrain_size_x, terrain_size_z,
-        terrain_max_height
+    const bool terrain_loaded = terrain_.build_from_heightmap(
+        terrain_settings_.heightmap_path,
+        terrain_settings_.grid_w,
+        terrain_settings_.grid_h,
+        terrain_settings_.size_x,
+        terrain_settings_.size_z,
+        terrain_settings_.max_height
     );
 
-    SDL_Log("Terrain build: %s", ok ? "OK" : "FAILED");
+    SDL_Log("Terrain build: %s", terrain_loaded ? "OK" : "FAILED");
 
-    //Quad de rocas
+    bool meshes_loaded = true;
+    if (terrain_loaded)
+    {
+        const glm::mat4 terrain_matrix = terrain_.get_uniform_matrix();
+        const glm::mat4 inverse_terrain_matrix = glm::inverse(terrain_matrix);
 
-    rock.create_unit_quad();
+        const auto place_on_terrain =
+            [this, &terrain_matrix, &inverse_terrain_matrix](
+                Node& node,
+                float terrain_offset_y)
+        {
+            glm::vec3 terrain_position = glm::vec3(
+                inverse_terrain_matrix *
+                glm::vec4(node.get_world_position(), 1.f)
+            );
 
-    // Skybox
+            terrain_position.y =
+                terrain_.get_height_at(terrain_position.x, terrain_position.z) +
+                terrain_offset_y;
 
-    skybox.init(
-        skybox_dir,
-        sky_rt, sky_lf,
-        sky_up, sky_dn,
-        sky_ft, sky_bk
+            node.set_world_position(
+                glm::vec3(terrain_matrix * glm::vec4(terrain_position, 1.f))
+            );
+        };
+
+        for (RockInstance* instance : rocks_)
+            place_on_terrain(*instance, instance->terrain_offset_y);
+
+        for (MeshInstance* instance : meshes_)
+            place_on_terrain(*instance, instance->terrain_offset_y);
+    }
+
+    mesh_resources_.reserve(meshes_.size());
+    for (MeshInstance* instance : meshes_)
+    {
+        const std::string resource_key =
+            instance->model + '\n' + instance->object;
+        auto resource = mesh_resources_.find(resource_key);
+
+        if (resource == mesh_resources_.end())
+        {
+            auto loaded_mesh = std::make_unique<Mesh>();
+            const bool mesh_loaded =
+                loaded_mesh->load_from_obj(instance->model, instance->object);
+            meshes_loaded = meshes_loaded && mesh_loaded;
+
+            if (mesh_loaded)
+            {
+                resource = mesh_resources_.emplace(
+                    resource_key,
+                    std::move(loaded_mesh)
+                ).first;
+            }
+
+            SDL_Log(
+                "Mesh resource %s: %s",
+                instance->model.c_str(),
+                mesh_loaded ? "OK" : "FAILED"
+            );
+        }
+
+        if (resource != mesh_resources_.end())
+            instance->resource = resource->second.get();
+
+        const bool instance_loaded = instance->resource != nullptr;
+        meshes_loaded = meshes_loaded && instance_loaded;
+        SDL_Log(
+            "Mesh build %s: %s",
+            instance->get_name().c_str(),
+            instance_loaded ? "OK" : "FAILED"
+        );
+    }
+
+    rock_.create_unit_quad();
+
+    const bool skybox_loaded = skybox_.init(
+        skybox_settings_.dir,
+        skybox_settings_.right,
+        skybox_settings_.left,
+        skybox_settings_.top,
+        skybox_settings_.bottom,
+        skybox_settings_.front,
+        skybox_settings_.back
     );
 
-    // Algunos logs para saber que esta cargando
+    SDL_Log("Skybox build: %s", skybox_loaded ? "OK" : "FAILED");
+    SDL_Log("HEIGHTMAP PATH: %s", terrain_settings_.heightmap_path.c_str());
+    SDL_Log("DIFFUSE PATH:  %s", terrain_settings_.diffuse_path.c_str());
+    SDL_Log("SKYBOX DIR:    %s", skybox_settings_.dir.c_str());
+    SDL_Log("ROCKS COUNT:   %zu", rocks_.size());
+    SDL_Log("MESHES COUNT:  %zu", meshes_.size());
+    SDL_Log("MESH RESOURCES: %zu", mesh_resources_.size());
 
-    SDL_Log("HEIGHTMAP PATH: %s", terrain_heightmap_path.c_str());
-    SDL_Log("DIFFUSE PATH:  %s", terrain_diffuse_path.c_str());
-    SDL_Log("SKYBOX DIR:    %s", skybox_dir.c_str());
-    SDL_Log("TREES COUNT:   %zu", rocks.size());
-
+    return terrain_loaded && meshes_loaded && skybox_loaded;
 }

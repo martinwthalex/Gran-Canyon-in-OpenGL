@@ -1,11 +1,31 @@
 # MyLandscape scene file
 
-camera_pos 0 40 80
-camera_yaw -90
-camera_pitch -30
+# Scene graph
+# node name parent position rotation scale
+
+node environment root 0 0 0 0 0 0 1 1 1
+node rocks environment 0 0 0 0 15 0 1 1 1
+
+# camera name parent position yaw pitch
+
+camera camera root 0 40 80 -90 -30
+
+# terrain name parent position rotation scale
+
+terrain terrain environment 0 0 0 0 0 0 1 1 1
+
+# Directional light
 
 light_dir -0.3 -1.0 -0.2
 light_color 1 1 1
+
+# Material and fog
+
+material terrain 0.18 0.35 32
+material mesh 0.18 0.20 16
+fog 1 0.72 0.68 0.58 45 180
+
+# Terrain resources
 
 terrain_heightmap assets/heightmaps/heightmap.png
 terrain_diffuse assets/textures/grand-canyon.jpg
@@ -13,10 +33,19 @@ terrain_grid 256 256
 terrain_size 200 200
 terrain_max_height 35
 
-skybox_dir assets/skybox
-skybox_faces sky-cube-map-0.png sky-cube-map-1.png sky-cube-map-2.png sky-cube-map-3.png sky-cube-map-4.png sky-cube-map-5.png
+# Skybox resources
 
-# rocas (billboards)
-tree assets/textures/vegetation/rock.png  0 0 0   6
-tree assets/textures/vegetation/rock.png  8 0 6   6
-tree assets/textures/vegetation/rock.png -7 0 -5  6
+skybox_dir assets/skybox
+skybox_faces sky-cube-map-3.png sky-cube-map-1.png sky-cube-map-4.png sky-cube-map-5.png sky-cube-map-2.png sky-cube-map-0.png
+
+# rock name parent texture position rotation scale
+
+rock rock_01 rocks assets/textures/vegetation/rock.png 0 0 0 0 0 0 6 6 6
+rock rock_02 rocks assets/textures/vegetation/rock.png 8 0 6 0 0 0 6 6 6
+rock rock_03 rocks assets/textures/vegetation/rock.png -7 0 -5 0 0 0 6 6 6
+
+# mesh name parent model object texture position rotation scale
+
+mesh mesh_rock_01 environment assets/Rock1.obj Cube assets/textures/vegetation/Rock-Texture-Surface.jpg -24 0 8 0 20 0 4 4 4
+mesh mesh_rock_02 environment assets/Rock1.obj Cube assets/textures/vegetation/Rock-Texture-Surface.jpg 18 0 -15 0 -35 0 3 3 3
+mesh mesh_rock_03 environment assets/Rock1.obj Cube assets/textures/vegetation/Rock-Texture-Surface.jpg 28 0 20 0 70 0 5 5 5

@@ -1,34 +1,60 @@
+/**
+ * @file PostProcess.hpp
+ * @brief Declara el framebuffer de postproceso
+ */
 #pragma once
 #include <glad/gl.h>
 
+/**
+ * @brief Gestiona un FBO para aplicar efectos a pantalla completa
+ */
 class PostProcess
 {
 public:
-    
-    // Destructor 
-
+    /**
+     * @brief Libera FBO, texturas y quad de pantalla
+     */
     ~PostProcess();
 
-    // se inicializa obteniendo las dimensiones de la pantalla
-
+    /**
+     * @brief Inicializa el quad y el framebuffer
+     */
     void init(int width, int height);
 
-    // funcion resize que destruye y crea FBO
-
+    /**
+     * @brief Recrea el framebuffer si cambia el tamano
+     */
     void resize(int width, int height);
 
-    void begin(); // render target = FBO
-    void end();   // render target = default framebuffer
+    /**
+     * @brief Activa el FBO como destino de render
+     */
+    void begin();
 
+    /**
+     * @brief Vuelve al framebuffer por defecto
+     */
+    void end();
+
+    /**
+     * @brief Devuelve la textura de color generada por el FBO
+     */
     GLuint color_texture() const { return color_tex_; }
 
-    // dibuja QUAD en fullscreen
-
-    void draw(GLuint post_program) const;
+    /**
+     * @brief Dibuja el quad a pantalla completa
+     */
+    void draw() const;
 
 private:
-    
+    /**
+     * @brief Crea el FBO y sus adjuntos
+     */
     void create_fbo(int w, int h);
+
+    /**
+     * @brief Destruye el FBO y sus adjuntos
+     */
     void destroy_fbo();
 
 private:

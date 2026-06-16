@@ -1,6 +1,11 @@
+/**
+ * @file App.cpp
+ * @brief Implementa el ciclo principal de la aplicacion
+ */
 #include "App.hpp"
 #include <glad/gl.h>
 #include "SceneLoader.hpp"
+#include <stdexcept>
 
 App::App(udit::Window& window)
     : window_(window)
@@ -9,14 +14,14 @@ App::App(udit::Window& window)
     // Viewport inicial + aspect
 
     int w = 0, h = 0;
-    SDL_GetWindowSize(window_.get_native_handle(), &w, &h);
+    SDL_GetWindowSizeInPixels(window_.get_native_handle(), &w, &h);
     glViewport(0, 0, w, h);
     aspect_ = (h != 0) ? float(w) / float(h) : aspect_;
 
     glEnable(GL_DEPTH_TEST);
     glClearColor(0.05f, 0.05f, 0.08f, 1.f);
 
-    // Ratón relativo FPS
+    // Activa el movimiento relativo del raton
 
     SDL_SetWindowRelativeMouseMode(window_.get_native_handle(), true);
 
@@ -24,17 +29,19 @@ App::App(udit::Window& window)
 
     if (!udit::load_scene_from_file(scene_, "assets/scenes/landscape.scene"))
     {
-        SDL_Log("ERROR: Could not load scene file.");
+        throw std::runtime_error("Could not load scene file");
     }
-    scene_.build_from_loaded_data();
+    if (!scene_.build_from_loaded_data())
+        throw std::runtime_error("Could not build scene resources");
 
     // Inicializa renderer (compila shaders, etc.)
 
-    renderer_.init();
+    renderer_.init(w, h);
 
-    // Carga las texturas según la scene
+    // Carga las texturas definidas por la escena
 
-    renderer_.load_from_scene(scene_);
+    if (!renderer_.load_from_scene(scene_))
+        throw std::runtime_error("Could not load scene textures");
 
     // Init timing
 
@@ -71,12 +78,17 @@ void App::handle_event(const SDL_Event& e)
         exit_ = true;
 
     if (e.type == SDL_EVENT_MOUSE_MOTION)
-        scene_.camera.process_mouse((float)e.motion.xrel, (float)e.motion.yrel);
+        scene_.camera().process_mouse((float)e.motion.xrel, (float)e.motion.yrel);
 
-    if (e.type == SDL_EVENT_WINDOW_RESIZED)
+    if (
+        e.type == SDL_EVENT_WINDOW_RESIZED ||
+        e.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED)
     {
         int w = 0, h = 0;
-        SDL_GetWindowSize(window_.get_native_handle(), &w, &h);
+        SDL_GetWindowSizeInPixels(window_.get_native_handle(), &w, &h);
+        if (w <= 0 || h <= 0)
+            return;
+
         glViewport(0, 0, w, h);
         renderer_.resize(w, h);
         if (h != 0) aspect_ = float(w) / float(h);
@@ -89,7 +101,7 @@ void App::update(float dt)
 
     const bool* keys = SDL_GetKeyboardState(nullptr);
 
-    scene_.camera.process_keyboard(
+    scene_.camera().process_keyboard(
         keys[SDL_SCANCODE_W],
         keys[SDL_SCANCODE_A],
         keys[SDL_SCANCODE_S],

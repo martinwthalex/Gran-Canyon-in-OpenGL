@@ -1,16 +1,25 @@
+/**
+ * @file Window.hpp
+ * @brief Declara la ventana SDL con contexto OpenGL
+ */
 #pragma once
 
 #include <SDL3/SDL.h>
 #include <string>
-#include <utility>
 
 namespace udit
 {
     
+    /**
+     * @brief Gestiona la ventana nativa y el contexto OpenGL asociado
+     */
     class Window
     {
     public:
 
+        /**
+         * @brief Parametros usados para crear el contexto OpenGL
+         */
         struct OpenGL_Context_Settings
         {
             unsigned version_major       = 3;
@@ -23,11 +32,14 @@ namespace udit
 
     private:
 
-        SDL_Window  * window_handle;
-        SDL_GLContext opengl_context;
+        SDL_Window* window_handle = nullptr;
+        SDL_GLContext opengl_context = nullptr;
 
     public:
 
+        /**
+         * @brief Crea una ventana con titulo std::string
+         */
         Window
         (
             const std::string & title,
@@ -40,6 +52,9 @@ namespace udit
         {
         }
 
+        /**
+         * @brief Crea una ventana y su contexto OpenGL
+         */
         Window
         (
             const char * title, 
@@ -48,6 +63,9 @@ namespace udit
             const OpenGL_Context_Settings & context_details
         );
 
+       /**
+        * @brief Libera el contexto OpenGL y cierra SDL video
+        */
        ~Window();
 
     public:
@@ -56,21 +74,19 @@ namespace udit
 
         Window & operator = (const Window & ) = delete;
         
-        Window(Window && other) noexcept
-        {
-            this->window_handle  = std::exchange (other.window_handle,  nullptr);
-            this->opengl_context = std::exchange (other.opengl_context, nullptr);
-        }
-
-        Window & operator = (Window && other) noexcept
-        {
-            this->window_handle  = std::exchange (other.window_handle,  nullptr);
-            this->opengl_context = std::exchange (other.opengl_context, nullptr);
-        }
+        Window(Window&&) = delete;
+        Window& operator=(Window&&) = delete;
 
     public:
 
+        /**
+         * @brief Intercambia los buffers de la ventana
+         */
         void swap_buffers ();
+
+        /**
+         * @brief Devuelve el manejador nativo de SDL
+         */
         SDL_Window* get_native_handle() const { return window_handle; }
     };
 

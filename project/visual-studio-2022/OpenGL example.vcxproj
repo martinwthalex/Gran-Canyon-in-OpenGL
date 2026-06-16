@@ -46,13 +46,17 @@
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <OutDir>$(SolutionDir)..\..\binaries\MyLandscape\</OutDir>
+    <LocalDebuggerWorkingDirectory>$(SolutionDir)..\..\binaries\MyLandscape</LocalDebuggerWorkingDirectory>
+    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <OutDir>$(SolutionDir)..\..\binaries\MyLandscape\</OutDir>
+    <LocalDebuggerWorkingDirectory>$(SolutionDir)..\..\binaries\MyLandscape</LocalDebuggerWorkingDirectory>
+    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
-      <WarningLevel>Level3</WarningLevel>
+      <WarningLevel>Level4</WarningLevel>
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
@@ -70,7 +74,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
-      <WarningLevel>Level3</WarningLevel>
+      <WarningLevel>Level4</WarningLevel>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
@@ -83,7 +87,7 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>SDL3.lib;opengl32.lib;glad-static-debug.lib;soil2-static-debug.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>SDL3.lib;opengl32.lib;glad-static-release.lib;soil2-static-release.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>$(SolutionDir)..\..\libraries;$(SolutionDir)..\..\libraries\glad\lib\x64;$(SolutionDir)..\..\libraries\soil2\lib\x64</AdditionalLibraryDirectories>
     </Link>
     <ProjectReference>
@@ -94,10 +98,8 @@
     <ClCompile Include="..\..\code\App.cpp" />
     <ClCompile Include="..\..\code\Billboard.cpp" />
     <ClCompile Include="..\..\code\camera.cpp" />
-    <ClCompile Include="..\..\code\main.cpp">
-      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">"C:\Users\Alejandro\Documents\SDL3\include";%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Release|x64'">"C:\Users\Alejandro\Documents\SDL3\include";%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-    </ClCompile>
+    <ClCompile Include="..\..\code\Light.cpp" />
+    <ClCompile Include="..\..\code\main.cpp" />
     <ClCompile Include="..\..\code\Mesh.cpp" />
     <ClCompile Include="..\..\code\opengl-recipes.cpp" />
     <ClCompile Include="..\..\code\PostProcess.cpp" />
@@ -106,14 +108,16 @@
     <ClCompile Include="..\..\code\SceneLoader.cpp" />
     <ClCompile Include="..\..\code\Skybox.cpp" />
     <ClCompile Include="..\..\code\Terrain.cpp" />
+    <ClCompile Include="..\..\code\Texture.cpp" />
     <ClCompile Include="..\..\code\Window.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\code\App.hpp" />
     <ClInclude Include="..\..\code\Billboard.hpp" />
     <ClInclude Include="..\..\code\camera.hpp" />
-    <ClInclude Include="..\..\code\Color.hpp" />
     <ClInclude Include="..\..\code\Color_Buffer.hpp" />
+    <ClInclude Include="..\..\code\Light.hpp" />
+    <ClInclude Include="..\..\code\Material.hpp" />
     <ClInclude Include="..\..\code\Mesh.hpp" />
     <ClInclude Include="..\..\code\Node.hpp" />
     <ClInclude Include="..\..\code\opengl-recipes.hpp" />
@@ -123,6 +127,7 @@
     <ClInclude Include="..\..\code\SceneLoader.hpp" />
     <ClInclude Include="..\..\code\Skybox.hpp" />
     <ClInclude Include="..\..\code\Terrain.hpp" />
+    <ClInclude Include="..\..\code\Texture.hpp" />
     <ClInclude Include="..\..\code\Window.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
