@@ -74,7 +74,7 @@ void App::handle_event(const SDL_Event& e)
         exit_ = true;
 
     if (e.type == SDL_EVENT_MOUSE_MOTION)
-        scene_.camera.process_mouse((float)e.motion.xrel, (float)e.motion.yrel);
+        scene_.camera().process_mouse((float)e.motion.xrel, (float)e.motion.yrel);
 
     if (
         e.type == SDL_EVENT_WINDOW_RESIZED ||
@@ -97,7 +97,7 @@ void App::update(float dt)
 
     const bool* keys = SDL_GetKeyboardState(nullptr);
 
-    scene_.camera.process_keyboard(
+    scene_.camera().process_keyboard(
         keys[SDL_SCANCODE_W],
         keys[SDL_SCANCODE_A],
         keys[SDL_SCANCODE_S],

@@ -184,6 +184,14 @@ void Renderer::init(int width, int height)
     locView_ = glGetUniformLocation(program_, "uView");
     locProj_ = glGetUniformLocation(program_, "uProj");
     t_locDiffuse_ = glGetUniformLocation(program_, "uDiffuse");
+    t_locAmbient_ = glGetUniformLocation(program_, "uAmbient");
+    t_locSpecularStrength_ =
+        glGetUniformLocation(program_, "uSpecularStrength");
+    t_locShininess_ = glGetUniformLocation(program_, "uShininess");
+    t_locFogColor_ = glGetUniformLocation(program_, "uFogColor");
+    t_locFogStart_ = glGetUniformLocation(program_, "uFogStart");
+    t_locFogEnd_ = glGetUniformLocation(program_, "uFogEnd");
+    t_locFogEnabled_ = glGetUniformLocation(program_, "uFogEnabled");
 
     t_locLightDir_ = glGetUniformLocation(program_, "uLightDir");
     t_locLightColor_ = glGetUniformLocation(program_, "uLightColor");
@@ -203,6 +211,14 @@ void Renderer::init(int width, int height)
     m_locLightDir_ = glGetUniformLocation(mesh_program_, "uLightDir");
     m_locLightColor_ = glGetUniformLocation(mesh_program_, "uLightColor");
     m_locCameraPos_ = glGetUniformLocation(mesh_program_, "uCameraPos");
+    m_locAmbient_ = glGetUniformLocation(mesh_program_, "uAmbient");
+    m_locSpecularStrength_ =
+        glGetUniformLocation(mesh_program_, "uSpecularStrength");
+    m_locShininess_ = glGetUniformLocation(mesh_program_, "uShininess");
+    m_locFogColor_ = glGetUniformLocation(mesh_program_, "uFogColor");
+    m_locFogStart_ = glGetUniformLocation(mesh_program_, "uFogStart");
+    m_locFogEnd_ = glGetUniformLocation(mesh_program_, "uFogEnd");
+    m_locFogEnabled_ = glGetUniformLocation(mesh_program_, "uFogEnabled");
     glUniform1i(m_locDiffuse_, 0);
 
     // Prepara los uniforms de los elementos transparentes
@@ -212,6 +228,11 @@ void Renderer::init(int width, int height)
     v_locView_ = glGetUniformLocation(veg_program_, "uView");
     v_locProj_ = glGetUniformLocation(veg_program_, "uProj");
     v_locDiffuse_ = glGetUniformLocation(veg_program_, "uDiffuse");
+    v_locCameraPos_ = glGetUniformLocation(veg_program_, "uCameraPos");
+    v_locFogColor_ = glGetUniformLocation(veg_program_, "uFogColor");
+    v_locFogStart_ = glGetUniformLocation(veg_program_, "uFogStart");
+    v_locFogEnd_ = glGetUniformLocation(veg_program_, "uFogEnd");
+    v_locFogEnabled_ = glGetUniformLocation(veg_program_, "uFogEnabled");
     glUniform1i(v_locDiffuse_, 0);
 
     // Prepara los uniforms del postproceso
@@ -228,13 +249,22 @@ void Renderer::init(int width, int height)
 void Renderer::render(const Scene& scene, float aspect)
 {
     
-    const glm::mat4 view = scene.camera.get_view_matrix();
-    const glm::mat4 proj = scene.camera.get_proj_matrix(aspect);
+    const Camera& camera = scene.camera();
+    const Terrain& terrain = scene.terrain();
+    const Billboard& rock_billboard = scene.rock_billboard();
+    const Skybox& skybox = scene.skybox();
+    const Scene::MaterialSettings& terrain_material =
+        scene.terrain_material();
+    const Scene::MaterialSettings& mesh_material =
+        scene.mesh_material();
+    const Scene::FogSettings& fog = scene.fog_settings();
+    const glm::mat4 view = camera.get_view_matrix();
+    const glm::mat4 proj = camera.get_proj_matrix(aspect);
     const Frustum frustum(proj * view);
-    const glm::vec3 camera_position = scene.camera.get_world_position();
+    const glm::vec3 camera_position = camera.get_world_position();
 
     visible_meshes_.clear();
-    for (const Scene::MeshInstance* instance : scene.meshes)
+    for (const Scene::MeshInstance* instance : scene.meshes())
     {
         if (!instance->resource)
             continue;
@@ -273,7 +303,7 @@ void Renderer::render(const Scene& scene, float aspect)
     );
 
     transparent_rocks_.clear();
-    for (const Scene::RockInstance* instance : scene.rocks)
+    for (const Scene::RockInstance* instance : scene.rocks())
     {
         const glm::mat4 model = instance->get_uniform_matrix();
         if (!sphere_is_visible(
@@ -329,11 +359,25 @@ void Renderer::render(const Scene& scene, float aspect)
         bound_texture_2d = texture;
     };
 
+    // Sube la niebla de escena al shader activo
+
+    const auto upload_fog = [&fog](
+        GLint color_location,
+        GLint start_location,
+        GLint end_location,
+        GLint enabled_location)
+    {
+        glUniform3fv(color_location, 1, &fog.color[0]);
+        glUniform1f(start_location, fog.start);
+        glUniform1f(end_location, fog.end);
+        glUniform1i(enabled_location, fog.enabled ? 1 : 0);
+    };
+
     // Renderiza el terreno
 
     glUseProgram(program_);
 
-    const glm::mat4 terrain_model = scene.terrain.get_uniform_matrix();
+    const glm::mat4 terrain_model = terrain.get_uniform_matrix();
     const glm::mat3 terrain_normal_matrix =
         glm::transpose(glm::inverse(glm::mat3(terrain_model)));
 
@@ -351,14 +395,26 @@ void Renderer::render(const Scene& scene, float aspect)
 
     // Carga la iluminacion definida por la escena
 
-    const glm::vec3 lightDir = glm::normalize(scene.light_dir);
-    const glm::vec3 lightCol = scene.light_color;
+    const glm::vec3 lightDir = glm::normalize(scene.light_direction());
+    const glm::vec3 lightCol = scene.light_color_value();
 
     glUniform3fv(t_locLightDir_, 1, &lightDir[0]);
     glUniform3fv(t_locLightColor_, 1, &lightCol[0]);
     glUniform3fv(t_locCameraPos_, 1, &camera_position[0]);
+    glUniform1f(t_locAmbient_, terrain_material.ambient);
+    glUniform1f(
+        t_locSpecularStrength_,
+        terrain_material.specular_strength
+    );
+    glUniform1f(t_locShininess_, terrain_material.shininess);
+    upload_fog(
+        t_locFogColor_,
+        t_locFogStart_,
+        t_locFogEnd_,
+        t_locFogEnabled_
+    );
 
-    scene.terrain.draw();
+    terrain.draw();
 
     // Renderiza las mallas opacas antes de los elementos transparentes
 
@@ -368,6 +424,18 @@ void Renderer::render(const Scene& scene, float aspect)
     glUniform3fv(m_locLightDir_, 1, &lightDir[0]);
     glUniform3fv(m_locLightColor_, 1, &lightCol[0]);
     glUniform3fv(m_locCameraPos_, 1, &camera_position[0]);
+    glUniform1f(m_locAmbient_, mesh_material.ambient);
+    glUniform1f(
+        m_locSpecularStrength_,
+        mesh_material.specular_strength
+    );
+    glUniform1f(m_locShininess_, mesh_material.shininess);
+    upload_fog(
+        m_locFogColor_,
+        m_locFogStart_,
+        m_locFogEnd_,
+        m_locFogEnabled_
+    );
 
     const Mesh* bound_mesh = nullptr;
     for (const MeshDraw& draw : visible_meshes_)
@@ -408,9 +476,16 @@ void Renderer::render(const Scene& scene, float aspect)
 
     glUniformMatrix4fv(v_locView_, 1, GL_FALSE, &view[0][0]);
     glUniformMatrix4fv(v_locProj_, 1, GL_FALSE, &proj[0][0]);
+    glUniform3fv(v_locCameraPos_, 1, &camera_position[0]);
+    upload_fog(
+        v_locFogColor_,
+        v_locFogStart_,
+        v_locFogEnd_,
+        v_locFogEnabled_
+    );
 
     if (!transparent_rocks_.empty())
-        scene.rock.bind();
+        rock_billboard.bind();
 
     for (const TransparentDraw& draw : transparent_rocks_)
     {
@@ -422,7 +497,7 @@ void Renderer::render(const Scene& scene, float aspect)
             GL_FALSE,
             &draw.model[0][0]
         );
-        scene.rock.draw_bound();
+        rock_billboard.draw_bound();
     }
     glBindVertexArray(0);
 
@@ -438,9 +513,9 @@ void Renderer::render(const Scene& scene, float aspect)
     glUniformMatrix4fv(s_locView_, 1, GL_FALSE, &view[0][0]);
     glUniformMatrix4fv(s_locProj_, 1, GL_FALSE, &proj[0][0]);
 
-    glBindTexture(GL_TEXTURE_CUBE_MAP, scene.skybox.texture_id());
+    glBindTexture(GL_TEXTURE_CUBE_MAP, skybox.texture_id());
 
-    scene.skybox.draw();
+    skybox.draw();
 
     glDepthMask(GL_TRUE);
     glDepthFunc(GL_LESS);
@@ -466,8 +541,10 @@ void Renderer::render(const Scene& scene, float aspect)
 
 bool Renderer::load_from_scene(const Scene& scene)
 {
-    visible_meshes_.reserve(scene.meshes.size());
-    transparent_rocks_.reserve(scene.rocks.size());
+    const Scene::TerrainSettings& terrain_settings =
+        scene.terrain_settings();
+    visible_meshes_.reserve(scene.meshes().size());
+    transparent_rocks_.reserve(scene.rocks().size());
 
     if (terrain_tex_) glDeleteTextures(1, &terrain_tex_);
 
@@ -483,11 +560,11 @@ bool Renderer::load_from_scene(const Scene& scene)
     }
     mesh_textures_.clear();
     
-    SDL_Log("terrain diffuse path = %s", scene.terrain_diffuse_path.c_str());
-    terrain_tex_ = udit::create_texture_2d_rgb(scene.terrain_diffuse_path);
+    SDL_Log("terrain diffuse path = %s", terrain_settings.diffuse_path.c_str());
+    terrain_tex_ = udit::create_texture_2d_rgb(terrain_settings.diffuse_path);
     SDL_Log("terrain_tex_ = %u", terrain_tex_);
 
-    for (const Scene::RockInstance* instance : scene.rocks)
+    for (const Scene::RockInstance* instance : scene.rocks())
     {
         if (vegetation_textures_.find(instance->texture) == vegetation_textures_.end())
         {
@@ -496,7 +573,7 @@ bool Renderer::load_from_scene(const Scene& scene)
         }
     }
 
-    for (const Scene::MeshInstance* instance : scene.meshes)
+    for (const Scene::MeshInstance* instance : scene.meshes())
     {
         if (mesh_textures_.find(instance->texture) == mesh_textures_.end())
         {

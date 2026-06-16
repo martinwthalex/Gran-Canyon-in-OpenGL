@@ -49,6 +49,13 @@ private:
     GLint  locView_ = -1;
     GLint  locProj_ = -1;
     GLint  t_locDiffuse_ = -1;
+    GLint  t_locAmbient_ = -1;
+    GLint  t_locSpecularStrength_ = -1;
+    GLint  t_locShininess_ = -1;
+    GLint  t_locFogColor_ = -1;
+    GLint  t_locFogStart_ = -1;
+    GLint  t_locFogEnd_ = -1;
+    GLint  t_locFogEnabled_ = -1;
     GLuint terrain_tex_ = 0;
 
     // Iluminacion
@@ -68,6 +75,13 @@ private:
     GLint m_locLightDir_ = -1;
     GLint m_locLightColor_ = -1;
     GLint m_locCameraPos_ = -1;
+    GLint m_locAmbient_ = -1;
+    GLint m_locSpecularStrength_ = -1;
+    GLint m_locShininess_ = -1;
+    GLint m_locFogColor_ = -1;
+    GLint m_locFogStart_ = -1;
+    GLint m_locFogEnd_ = -1;
+    GLint m_locFogEnabled_ = -1;
     std::unordered_map<std::string, GLuint> mesh_textures_;
     std::vector<MeshDraw> visible_meshes_;
 
@@ -78,6 +92,11 @@ private:
     GLint  v_locView_ = -1;
     GLint  v_locProj_ = -1;
     GLint  v_locDiffuse_ = -1;
+    GLint  v_locCameraPos_ = -1;
+    GLint  v_locFogColor_ = -1;
+    GLint  v_locFogStart_ = -1;
+    GLint  v_locFogEnd_ = -1;
+    GLint  v_locFogEnabled_ = -1;
     std::unordered_map<std::string, GLuint> vegetation_textures_;
     std::vector<TransparentDraw> transparent_rocks_;
 

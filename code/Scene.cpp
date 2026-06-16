@@ -21,24 +21,142 @@ Scene::MeshInstance::MeshInstance(
 }
 
 Scene::Scene()
-    : camera(*root.add_child<Camera>()),
-      terrain(*root.add_child<Terrain>()),
-      rocks_root(*root.add_child<Node>())
+    : camera_(*root_.add_child<Camera>()),
+      terrain_(*root_.add_child<Terrain>()),
+      rocks_root_(*root_.add_child<Node>())
 {
-    root.set_name("root");
-    camera.set_name("camera");
-    terrain.set_name("terrain");
-    rocks_root.set_name("rocks");
+    root_.set_name("root");
+    camera_.set_name("camera");
+    terrain_.set_name("terrain");
+    rocks_root_.set_name("rocks");
+}
+
+Camera& Scene::camera()
+{
+    return camera_;
+}
+
+const Camera& Scene::camera() const
+{
+    return camera_;
+}
+
+Terrain& Scene::terrain()
+{
+    return terrain_;
+}
+
+const Terrain& Scene::terrain() const
+{
+    return terrain_;
+}
+
+Node& Scene::rocks_root()
+{
+    return rocks_root_;
+}
+
+Billboard& Scene::rock_billboard()
+{
+    return rock_;
+}
+
+const Billboard& Scene::rock_billboard() const
+{
+    return rock_;
+}
+
+const Skybox& Scene::skybox() const
+{
+    return skybox_;
+}
+
+const std::vector<Scene::RockInstance*>& Scene::rocks() const
+{
+    return rocks_;
+}
+
+const std::vector<Scene::MeshInstance*>& Scene::meshes() const
+{
+    return meshes_;
+}
+
+const Scene::TerrainSettings& Scene::terrain_settings() const
+{
+    return terrain_settings_;
+}
+
+const Scene::SkyboxSettings& Scene::skybox_settings() const
+{
+    return skybox_settings_;
+}
+
+const Scene::MaterialSettings& Scene::terrain_material() const
+{
+    return terrain_material_;
+}
+
+const Scene::MaterialSettings& Scene::mesh_material() const
+{
+    return mesh_material_;
+}
+
+const Scene::FogSettings& Scene::fog_settings() const
+{
+    return fog_settings_;
+}
+
+const glm::vec3& Scene::light_direction() const
+{
+    return light_dir_;
+}
+
+const glm::vec3& Scene::light_color_value() const
+{
+    return light_color_;
+}
+
+void Scene::set_light(
+    const glm::vec3& direction,
+    const glm::vec3& color)
+{
+    light_dir_ = direction;
+    light_color_ = color;
+}
+
+void Scene::set_terrain_settings(const TerrainSettings& settings)
+{
+    terrain_settings_ = settings;
+}
+
+void Scene::set_skybox_settings(const SkyboxSettings& settings)
+{
+    skybox_settings_ = settings;
+}
+
+void Scene::set_terrain_material(const MaterialSettings& material)
+{
+    terrain_material_ = material;
+}
+
+void Scene::set_mesh_material(const MaterialSettings& material)
+{
+    mesh_material_ = material;
+}
+
+void Scene::set_fog_settings(const FogSettings& fog)
+{
+    fog_settings_ = fog;
 }
 
 Node* Scene::find_node(const std::string& name)
 {
-    return root.find_node(name);
+    return root_.find_node(name);
 }
 
 const Node* Scene::find_node(const std::string& name) const
 {
-    return root.find_node(name);
+    return root_.find_node(name);
 }
 
 bool Scene::configure_node(
@@ -48,7 +166,7 @@ bool Scene::configure_node(
     const glm::vec3& node_rotation,
     const glm::vec3& node_scale)
 {
-    if (&node != &root && !node.set_parent(parent))
+    if (&node != &root_ && !node.set_parent(parent))
         return false;
 
     node.position = node_position;
@@ -92,7 +210,7 @@ Scene::RockInstance* Scene::add_rock(
     instance->rotation = rock_rotation;
     instance->scale = rock_scale;
     instance->terrain_offset_y = rock_position.y;
-    rocks.push_back(instance);
+    rocks_.push_back(instance);
     return instance;
 }
 
@@ -116,56 +234,56 @@ Scene::MeshInstance* Scene::add_mesh(
     instance->rotation = mesh_rotation;
     instance->scale = mesh_scale;
     instance->terrain_offset_y = mesh_position.y;
-    meshes.push_back(instance);
+    meshes_.push_back(instance);
     return instance;
 }
 
 void Scene::clear_rocks()
 {
-    for (RockInstance* instance : rocks)
+    for (RockInstance* instance : rocks_)
     {
         Node* parent = instance->get_parent();
         if (parent)
             parent->remove_child(instance);
     }
 
-    rocks.clear();
+    rocks_.clear();
 }
 
 void Scene::clear_meshes()
 {
-    for (MeshInstance* instance : meshes)
+    for (MeshInstance* instance : meshes_)
     {
         Node* parent = instance->get_parent();
         if (parent)
             parent->remove_child(instance);
     }
 
-    meshes.clear();
-    mesh_resources.clear();
+    meshes_.clear();
+    mesh_resources_.clear();
 }
 
 void Scene::update(float dt)
 {
-    sun_time += dt;
+    sun_time_ += dt;
 
-    const float angle = sun_time * sun_speed;
+    const float angle = sun_time_ * sun_speed_;
     glm::mat4 rotation_matrix(1.f);
-    rotation_matrix = glm::rotate(rotation_matrix, angle, sun_axis);
+    rotation_matrix = glm::rotate(rotation_matrix, angle, sun_axis_);
 
     const glm::vec3 rotated_direction =
-        glm::vec3(rotation_matrix * glm::vec4(sun_base_dir, 0.f));
-    light_dir = glm::normalize(rotated_direction);
+        glm::vec3(rotation_matrix * glm::vec4(sun_base_dir_, 0.f));
+    light_dir_ = glm::normalize(rotated_direction);
 
-    const float height = glm::clamp(-light_dir.y, 0.f, 1.f);
+    const float height = glm::clamp(-light_dir_.y, 0.f, 1.f);
     const glm::vec3 warm_color(1.f, 0.55f, 0.25f);
     const glm::vec3 white_color(1.f);
     const glm::vec3 sun_color = glm::mix(warm_color, white_color, height);
     const float intensity = 0.15f + 0.85f * height;
-    light_color = sun_color * intensity;
+    light_color_ = sun_color * intensity;
 
-    const glm::vec3 camera_position = camera.get_world_position();
-    for (RockInstance* instance : rocks)
+    const glm::vec3 camera_position = camera_.get_world_position();
+    for (RockInstance* instance : rocks_)
     {
         glm::vec3 camera_in_parent = camera_position;
         const Node* parent = instance->get_parent();
@@ -186,13 +304,13 @@ bool Scene::build_from_loaded_data()
 {
     // Construye los recursos graficos despues de cargar todos los datos
 
-    const bool terrain_loaded = terrain.build_from_heightmap(
-        terrain_heightmap_path,
-        terrain_grid_w,
-        terrain_grid_h,
-        terrain_size_x,
-        terrain_size_z,
-        terrain_max_height
+    const bool terrain_loaded = terrain_.build_from_heightmap(
+        terrain_settings_.heightmap_path,
+        terrain_settings_.grid_w,
+        terrain_settings_.grid_h,
+        terrain_settings_.size_x,
+        terrain_settings_.size_z,
+        terrain_settings_.max_height
     );
 
     SDL_Log("Terrain build: %s", terrain_loaded ? "OK" : "FAILED");
@@ -200,7 +318,7 @@ bool Scene::build_from_loaded_data()
     bool meshes_loaded = true;
     if (terrain_loaded)
     {
-        const glm::mat4 terrain_matrix = terrain.get_uniform_matrix();
+        const glm::mat4 terrain_matrix = terrain_.get_uniform_matrix();
         const glm::mat4 inverse_terrain_matrix = glm::inverse(terrain_matrix);
 
         const auto place_on_terrain =
@@ -214,7 +332,7 @@ bool Scene::build_from_loaded_data()
             );
 
             terrain_position.y =
-                terrain.get_height_at(terrain_position.x, terrain_position.z) +
+                terrain_.get_height_at(terrain_position.x, terrain_position.z) +
                 terrain_offset_y;
 
             node.set_world_position(
@@ -222,21 +340,21 @@ bool Scene::build_from_loaded_data()
             );
         };
 
-        for (RockInstance* instance : rocks)
+        for (RockInstance* instance : rocks_)
             place_on_terrain(*instance, instance->terrain_offset_y);
 
-        for (MeshInstance* instance : meshes)
+        for (MeshInstance* instance : meshes_)
             place_on_terrain(*instance, instance->terrain_offset_y);
     }
 
-    mesh_resources.reserve(meshes.size());
-    for (MeshInstance* instance : meshes)
+    mesh_resources_.reserve(meshes_.size());
+    for (MeshInstance* instance : meshes_)
     {
         const std::string resource_key =
             instance->model + '\n' + instance->object;
-        auto resource = mesh_resources.find(resource_key);
+        auto resource = mesh_resources_.find(resource_key);
 
-        if (resource == mesh_resources.end())
+        if (resource == mesh_resources_.end())
         {
             auto loaded_mesh = std::make_unique<Mesh>();
             const bool mesh_loaded =
@@ -245,7 +363,7 @@ bool Scene::build_from_loaded_data()
 
             if (mesh_loaded)
             {
-                resource = mesh_resources.emplace(
+                resource = mesh_resources_.emplace(
                     resource_key,
                     std::move(loaded_mesh)
                 ).first;
@@ -258,7 +376,7 @@ bool Scene::build_from_loaded_data()
             );
         }
 
-        if (resource != mesh_resources.end())
+        if (resource != mesh_resources_.end())
             instance->resource = resource->second.get();
 
         const bool instance_loaded = instance->resource != nullptr;
@@ -270,29 +388,29 @@ bool Scene::build_from_loaded_data()
         );
     }
 
-    rock.create_unit_quad();
+    rock_.create_unit_quad();
 
-    const bool skybox_loaded = skybox.init(
-        skybox_dir,
-        sky_rt,
-        sky_lf,
-        sky_up,
-        sky_dn,
-        sky_ft,
-        sky_bk
+    const bool skybox_loaded = skybox_.init(
+        skybox_settings_.dir,
+        skybox_settings_.right,
+        skybox_settings_.left,
+        skybox_settings_.top,
+        skybox_settings_.bottom,
+        skybox_settings_.front,
+        skybox_settings_.back
     );
 
     SDL_Log("Skybox build: %s", skybox_loaded ? "OK" : "FAILED");
-    SDL_Log("HEIGHTMAP PATH: %s", terrain_heightmap_path.c_str());
-    SDL_Log("DIFFUSE PATH:  %s", terrain_diffuse_path.c_str());
-    SDL_Log("SKYBOX DIR:    %s", skybox_dir.c_str());
-    SDL_Log("ROCKS COUNT:   %zu", rocks.size());
-    SDL_Log("MESHES COUNT:  %zu", meshes.size());
-    SDL_Log("MESH RESOURCES: %zu", mesh_resources.size());
+    SDL_Log("HEIGHTMAP PATH: %s", terrain_settings_.heightmap_path.c_str());
+    SDL_Log("DIFFUSE PATH:  %s", terrain_settings_.diffuse_path.c_str());
+    SDL_Log("SKYBOX DIR:    %s", skybox_settings_.dir.c_str());
+    SDL_Log("ROCKS COUNT:   %zu", rocks_.size());
+    SDL_Log("MESHES COUNT:  %zu", meshes_.size());
+    SDL_Log("MESH RESOURCES: %zu", mesh_resources_.size());
 
-    const float light_length = glm::length(light_dir);
+    const float light_length = glm::length(light_dir_);
     if (light_length > 0.f)
-        sun_base_dir = light_dir / light_length;
+        sun_base_dir_ = light_dir_ / light_length;
 
     return terrain_loaded && meshes_loaded && skybox_loaded;
 }
