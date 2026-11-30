@@ -19,15 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Third-party content
-
-The MIT License above covers only the original code in this repository. The
-following items belong to their authors and keep their own terms:
-
-- Textures, heightmaps, skybox images and 3D models in binaries/ come from
-  third-party sources and keep their original licenses.
-- External libraries downloaded by the scripts in libraries/ (SDL3 and others)
-  keep their own licenses.
